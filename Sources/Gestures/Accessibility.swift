@@ -14,10 +14,10 @@ public enum AccessibilityAccess {
         OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0)
     )
 
-    /// Apple documents no link to the override list, so 27.3 opens Privacy & Security.
-    public static let settingsPane = usesProtectionOverride
-        ? URL(string: "x-apple.systempreferences:com.apple.preference.security")!
-        : URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+    /// `Privacy_Accessibility` opens the list MacTools belongs in on every
+    /// version: Accessibility before 27.3, System & App Protection Override from
+    /// 27.3 (checked on 27.3; the new assistive-only list is `Privacy_AccessibilityApps`).
+    public static let settingsPane = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
 
     public static var granted: Bool { AXIsProcessTrusted() }
 

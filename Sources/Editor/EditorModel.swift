@@ -31,7 +31,6 @@ final class EditorModel {
     @ObservationIgnored let now: () -> Date
     @ObservationIgnored var onCommand: (@MainActor (EditorCommand) -> Void)?
     @ObservationIgnored var onToolbarInteraction: (@MainActor () -> Void)?
-    @ObservationIgnored weak var shareAnchor: NSView?
 
     init(tools: ToolRegistry, pixelsPerPoint: CGFloat, preferences: EditorPreferences = .defaults, now: @escaping () -> Date = Date.init) {
         self.tools = tools
@@ -41,7 +40,6 @@ final class EditorModel {
     }
 
     var canUndo: Bool { document.canUndo }
-    var canRedo: Bool { document.canRedo }
 
     var activeTool: any Tool {
         tools.tool(for: currentTool) ?? tools.first

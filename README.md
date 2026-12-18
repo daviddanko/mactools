@@ -12,9 +12,10 @@ doesn't do on its own. Needs macOS 26 or later.
 - **A preview grows out of the notch.** Ignore it and it goes away, hover to
   keep it, click it to mark the image up.
 - **The editor** has a pen, arrows, rectangles and Redact, all in one bright
-  red, then Copy, Share or Save as PNG or JPEG. Select Text (or hold ⌥)
-  copies text straight off the image.
-- **Private:** it works offline and saves nothing unless you choose Save.
+  red, and no other buttons: ⌘C copies the result, ⌘S saves it as a PNG in
+  Downloads, ⌘Z undoes. Select Text (or hold ⌥) copies text straight off
+  the image.
+- **Private:** it works offline and saves nothing unless you press ⌘S.
 
 **Extras** (each off until you turn it on in Settings → Extras)
 
@@ -54,10 +55,10 @@ To update, run the same line and replace the app.
 |---|---|
 | ⇧⌘2 | Capture (changeable in Settings) |
 | ⌘Tab · ⇧⌘Tab | Next · previous window (extra) |
-| ⌘C · ⌘S · ⌘W | Copy and close · Save · Discard |
+| ⌘C · ⌘S · ⌘W | Copy and close · Save to Downloads and close · Discard |
 | P · A · R · X | Pen · Arrow · Rectangle · Redact |
 | ⌥ (hold) | Select text |
-| ⌘Z · ⇧⌘Z | Undo · Redo |
+| ⌘Z | Undo |
 
 ## Releases
 

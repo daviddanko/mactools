@@ -85,6 +85,17 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
         #expect(strip.width == 3 * 120 + 2 * 14 + 2 * 28)
     }
 
+    @Test func clickFindsTheIconUnderIt() {
+        let strip = SwitcherStrip(count: 3, available: 1400)
+        // Icons at 28–148, 162–282, 296–416 of a 444 pt panel.
+        #expect(strip.index(atX: 10) == nil)
+        #expect(strip.index(atX: 30) == 0)
+        #expect(strip.index(atX: 150) == 0)
+        #expect(strip.index(atX: 160) == 1)
+        #expect(strip.index(atX: 400) == 2)
+        #expect(strip.index(atX: 430) == nil)
+    }
+
     @Test func sixAppsMatchTheNativePanel() {
         #expect(SwitcherStrip(count: 6, available: 1400).width == 846)
     }

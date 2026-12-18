@@ -50,10 +50,6 @@ struct ToolbarView: View {
                 ToolButton(model: model, id: id)
             case .control(let control):
                 ToolbarControlView(model: model, control: control)
-            case .divider:
-                ToolbarSeparator()
-            case .space:
-                Spacer(minLength: 12)
             }
         }
     }
@@ -70,15 +66,6 @@ struct ToolButton: View {
                 model.fromToolbar { model.selectTool(id) }
             }
         }
-    }
-}
-
-struct ToolbarSeparator: View {
-    var body: some View {
-        Rectangle()
-            .fill(Color.white.opacity(0.16))
-            .frame(width: 1, height: 26)
-            .padding(.horizontal, 10)
     }
 }
 

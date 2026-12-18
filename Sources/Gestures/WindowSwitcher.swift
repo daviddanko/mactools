@@ -27,6 +27,7 @@ final class WindowSwitcher {
     private var panel: NSPanel?
     private var showTimer: Timer?
     private var open = false
+    private var swallowMouseUp = false
     private let log = Log.logger("switcher")
 
     /// True when the event belonged to the switcher and is swallowed.
@@ -58,6 +59,31 @@ final class WindowSwitcher {
         case KeyCode.returnKey: commit()
         case KeyCode.escape: cancel()
         default: break
+        }
+        return true
+    }
+
+    /// A click while the switcher is open, at a point in the event tap's
+    /// coordinates (top-left origin). The panel belongs to a background app and
+    /// never becomes key, so it doesn't get clicks itself: the tap does, and
+    /// swallows them. A click on an icon switches to its window, a click
+    /// anywhere else closes the switcher. The matching mouse-up is swallowed too.
+    func handleMouse(_ type: CGEventType, at point: CGPoint) -> Bool {
+        if type == .leftMouseUp {
+            defer { swallowMouseUp = false }
+            return swallowMouseUp
+        }
+        guard open else { return false }
+        swallowMouseUp = true
+        guard let panel, panel.isVisible, let primary = NSScreen.screens.first else {
+            cancel()
+            return true
+        }
+        let cocoa = CGPoint(x: point.x, y: primary.frame.maxY - point.y)
+        if panel.frame.contains(cocoa), let index = model.strip.index(atX: cocoa.x - panel.frame.minX), model.windows.indices.contains(index) {
+            pick(model.windows[index])
+        } else {
+            cancel()
         }
         return true
     }
@@ -107,7 +133,7 @@ final class WindowSwitcher {
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
-        let host = NSHostingView(rootView: SwitcherView(model: model) { [weak self] in self?.pick($0) })
+        let host = NSHostingView(rootView: SwitcherView(model: model))
         host.sizingOptions = [.intrinsicContentSize]
         panel.contentView = host
         return panel
@@ -255,7 +281,6 @@ final class SwitcherModel {
 /// windows open; only then does the panel grow to fit the second line.
 struct SwitcherView: View {
     let model: SwitcherModel
-    let onPick: @MainActor (SwitcherWindow) -> Void
 
     /// Measured on macOS's own panel: an even, neutral dark grey, 40 at the top
     /// to 48 at the bottom (of 255), that doesn't take on the colour behind
@@ -281,8 +306,6 @@ struct SwitcherView: View {
                             RoundedRectangle(cornerRadius: Self.highlightRadius * strip.icon / SwitcherStrip.fullIcon, style: .continuous)
                                 .fill(index == model.cursor.index ? Self.highlight : Color.clear)
                         )
-                        .contentShape(Rectangle())
-                        .onTapGesture { onPick(window) }
                 }
             }
             .padding(.horizontal, SwitcherStrip.padding)

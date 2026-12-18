@@ -12,16 +12,10 @@ struct ToolbarTip: Equatable {
     }
 
     static let close = ToolbarTip(id: "close", title: "Close", keys: "⌘W", detail: "Discards your marks. The clipboard keeps the original capture.")
-    static let undo = ToolbarTip(id: "undo", title: "Undo", keys: "⌘Z", detail: nil)
-    static let redo = ToolbarTip(id: "redo", title: "Redo", keys: "⇧⌘Z", detail: nil)
-    static let share = ToolbarTip(id: "share", title: "Share", keys: nil, detail: "AirDrop, Messages, Mail, Notes and more. Closes once sent.")
-    static let save = ToolbarTip(id: "save", title: "Save", keys: "⌘S", detail: "As PNG or JPEG, where you choose.")
     static func selectText(_ phase: LiveTextPhase) -> ToolbarTip {
         let detail = phase == .ready(hasText: false) ? "No text found in this screenshot." : "Select and copy text in the screenshot. Hold ⌥ to select text for a moment."
         return ToolbarTip(id: "select-text", title: "Select Text", keys: "⌥", detail: detail)
     }
-
-    static let copy = ToolbarTip(id: "copy", title: "Copy", keys: "⌘C", detail: "Copies the marked-up image and closes.")
 }
 
 extension EditorModel {

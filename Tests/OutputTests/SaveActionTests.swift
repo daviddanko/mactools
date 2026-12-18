@@ -1,30 +1,7 @@
 import ActionAPI
 import AppKit
-import Imaging
 import Testing
 @testable import Output
-
-@MainActor
-final class FakeDestination: SaveDestination {
-    let answer: (url: URL, format: ImageFormat)?
-    private(set) var suggestedName: String?
-    private(set) var suggestedFormat: ImageFormat?
-    private(set) var cancels = 0
-
-    init(_ answer: (url: URL, format: ImageFormat)?) {
-        self.answer = answer
-    }
-
-    func choose(suggestedName: String, format: ImageFormat, window: NSWindow?) async -> (url: URL, format: ImageFormat)? {
-        self.suggestedName = suggestedName
-        suggestedFormat = format
-        return answer
-    }
-
-    func cancel() {
-        cancels += 1
-    }
-}
 
 @MainActor
 final class FailureCount {
@@ -38,52 +15,36 @@ final class FailureCount {
         return url
     }
 
-    @Test @MainActor func savesPNGAndCloses() async throws {
+    @Test @MainActor func savesPNGIntoTheFolderAndCloses() async throws {
         let dir = try folder()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let file = dir.appendingPathComponent("a.png")
-        let destination = FakeDestination((file, .png))
         let failures = FailureCount()
-        let result = await SaveAction(destination: destination, failed: { _ in failures.value += 1 }).perform(image: TestImage.solid(width: 6, height: 3), context: ActionContext(window: nil))
+        let result = await SaveAction(folder: { dir }, failed: { _ in failures.value += 1 }).perform(image: TestImage.solid(width: 6, height: 3), context: ActionContext(window: nil))
         #expect(result == .close)
         #expect(failures.value == 0)
+        let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+        let file = try #require(files.first)
+        #expect(files.count == 1)
+        #expect(file.lastPathComponent.hasPrefix("MacTools "))
+        #expect(file.pathExtension == "png")
         #expect(try Data(contentsOf: file).prefix(4) == Data([0x89, 0x50, 0x4E, 0x47]))
-        let name = try #require(destination.suggestedName)
-        #expect(name.hasPrefix("MacTools "))
-        #expect(name.hasSuffix(".png"))
-        #expect(destination.suggestedFormat == .png)
     }
 
-    @Test @MainActor func savesJPEGWhenChosen() async throws {
+    @Test @MainActor func twoSavesInOneSecondKeepBoth() async throws {
         let dir = try folder()
         defer { try? FileManager.default.removeItem(at: dir) }
-        let file = dir.appendingPathComponent("a.jpg")
-        let result = await SaveAction(destination: FakeDestination((file, .jpeg)), failed: { _ in }).perform(image: TestImage.solid(width: 6, height: 3), context: ActionContext(window: nil))
-        #expect(result == .close)
-        #expect(try Data(contentsOf: file).prefix(3) == Data([0xFF, 0xD8, 0xFF]))
+        let date = Date(timeIntervalSince1970: 1_797_494_701)
+        let action = SaveAction(folder: { dir }, now: { date }, failed: { _ in })
+        _ = await action.perform(image: TestImage.solid(width: 6, height: 3), context: ActionContext(window: nil))
+        _ = await action.perform(image: TestImage.solid(width: 6, height: 3), context: ActionContext(window: nil))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).count == 2)
     }
 
-    @Test @MainActor func cancelStays() async {
+    @Test @MainActor func missingFolderStays() async {
         let failures = FailureCount()
-        let result = await SaveAction(destination: FakeDestination(nil), failed: { _ in failures.value += 1 }).perform(image: TestImage.solid(width: 6, height: 3), context: ActionContext(window: nil))
-        #expect(result == .stay)
-        #expect(failures.value == 0)
-    }
-
-    @Test @MainActor func failedWriteStays() async throws {
-        let dir = try folder()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let file = dir.appendingPathComponent("missing-dir").appendingPathComponent("a.png")
-        let failures = FailureCount()
-        let result = await SaveAction(destination: FakeDestination((file, .png)), failed: { _ in failures.value += 1 }).perform(image: TestImage.solid(width: 6, height: 3), context: ActionContext(window: nil))
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("mactools-missing-\(UUID().uuidString)")
+        let result = await SaveAction(folder: { missing }, failed: { _ in failures.value += 1 }).perform(image: TestImage.solid(width: 6, height: 3), context: ActionContext(window: nil))
         #expect(result == .stay)
         #expect(failures.value == 1)
-        #expect(!FileManager.default.fileExists(atPath: file.path))
-    }
-
-    @Test @MainActor func cancelForwardsToTheDestination() {
-        let destination = FakeDestination(nil)
-        SaveAction(destination: destination, failed: { _ in }).cancel()
-        #expect(destination.cancels == 1)
     }
 }

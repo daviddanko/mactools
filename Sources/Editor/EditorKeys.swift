@@ -7,7 +7,6 @@ public enum EditorCommand: Equatable, Sendable {
     case redo
     case escape
     case selectTool(Character)
-    case share
     case save
     case ignore
 }

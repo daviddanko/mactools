@@ -1,5 +1,4 @@
 import Foundation
-import Imaging
 
 public enum SaveName {
     public static func make(date: Date, timeZone: TimeZone = .current) -> String {
@@ -11,11 +10,14 @@ public enum SaveName {
         return "MacTools " + formatter.string(from: date)
     }
 
-    public static func renamed(_ name: String, to format: ImageFormat) -> String {
-        let known: Set<String> = ["png", "jpg", "jpeg"]
-        if let dot = name.lastIndex(of: "."), known.contains(name[name.index(after: dot)...].lowercased()) {
-            return String(name[..<dot]) + "." + format.fileExtension
+    /// `name.ext` in `folder`, or `name 2.ext`, `name 3.ext`… when taken.
+    public static func unique(_ name: String, ext: String, in folder: URL, exists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }) -> URL {
+        var url = folder.appendingPathComponent(name).appendingPathExtension(ext)
+        var n = 2
+        while exists(url) {
+            url = folder.appendingPathComponent("\(name) \(n)").appendingPathExtension(ext)
+            n += 1
         }
-        return name + "." + format.fileExtension
+        return url
     }
 }

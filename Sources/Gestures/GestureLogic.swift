@@ -122,6 +122,14 @@ public struct SwitcherStrip: Sendable, Equatable {
     public var cell: Double { icon + 2 * Self.inset }
     public var width: Double { Double(count) * cell + Double(count - 1) * Self.gap + 2 * Self.padding }
 
+    /// The icon under `x` points from the panel's left edge, or nil outside
+    /// the row; a click in a gap goes to the nearer icon.
+    public func index(atX x: Double) -> Int? {
+        guard x >= Self.padding, x <= width - Self.padding else { return nil }
+        let i = Int(((x - Self.padding + Self.gap / 2) / (cell + Self.gap)).rounded(.down))
+        return min(max(i, 0), count - 1)
+    }
+
     /// Centre of the selected icon's label, `label` points wide (at most
     /// `labelWidth`): under its icon, moved in only as far as it takes to stay
     /// inside the panel, so a short name stays under the first or last icon.

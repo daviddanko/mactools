@@ -69,8 +69,7 @@ import StandardTools
     @Test func toolbarIsFixed() {
         #expect(ToolbarLayout.items(registry) == [
             .tool(BrushTool.descriptor.id), .tool(ArrowTool.descriptor.id), .tool(RectangleTool.descriptor.id), .tool(RedactTool.descriptor.id),
-            .control(.selectText), .divider(1), .control(.undo), .control(.redo), .space,
-            .control(.share), .control(.save), .control(.copy),
+            .control(.selectText),
         ])
     }
 }

@@ -127,6 +127,26 @@ public final class InputTap {
         let flags = event.flags.intersection([.maskControl, .maskAlternate, .maskCommand, .maskShift])
 
         switch type {
+        case .leftMouseDown, .leftMouseUp:
+            if features.windowSwitcher && switcher.handleMouse(type, at: event.location) { return false }
+            return handleClick(type, event)
+        case .keyDown, .flagsChanged:
+            if features.windowSwitcher && switcher.handle(type, event, flags: flags) { return false }
+            return true
+        case .scrollWheel where features.spaceScroll && flags == .maskControl:
+            let delta = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
+            if let step = gate.step(delta: delta, at: ProcessInfo.processInfo.systemUptime) {
+                Synth.keyStroke(step == .left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
+            }
+            return false
+        default:
+            return true
+        }
+    }
+
+    /// Three-finger click to middle click.
+    private func handleClick(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        switch type {
         case .leftMouseDown where features.middleClick && TouchMonitor.shared.fingers == 3:
             TouchMonitor.shared.markPressed()
             middleDown = true
@@ -137,15 +157,6 @@ public final class InputTap {
             middleDown = false
             event.type = .otherMouseUp
             event.setIntegerValueField(.mouseEventButtonNumber, value: 2)
-            return true
-        case .scrollWheel where features.spaceScroll && flags == .maskControl:
-            let delta = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
-            if let step = gate.step(delta: delta, at: ProcessInfo.processInfo.systemUptime) {
-                Synth.keyStroke(step == .left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
-            }
-            return false
-        case .keyDown, .flagsChanged:
-            if features.windowSwitcher && switcher.handle(type, event, flags: flags) { return false }
             return true
         default:
             return true

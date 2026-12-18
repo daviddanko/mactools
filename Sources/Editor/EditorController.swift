@@ -7,7 +7,6 @@ import ToolAPI
 
 public enum EditorOutcome: Sendable, Equatable {
     case copied
-    case shared
     case saved
     case discarded
 }
@@ -149,7 +148,7 @@ public final class EditorController {
             } else {
                 run(command)
             }
-        case .share, .save:
+        case .save:
             run(command)
         case .close:
             close(.discarded)
@@ -228,7 +227,7 @@ public final class EditorController {
             runner.end(action.id)
             return
         }
-        let context = ActionContext(window: window, anchor: model.shareAnchor, pixelsPerPoint: model.style.pixelsPerPoint)
+        let context = ActionContext(window: window, pixelsPerPoint: model.style.pixelsPerPoint)
         Task { @MainActor [weak self] in
             let result = await action.perform(image: flattened, context: context)
             guard let self else { return }
