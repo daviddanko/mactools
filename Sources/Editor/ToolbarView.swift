@@ -5,14 +5,14 @@ struct ToolbarView: View {
     let model: EditorModel
 
     var body: some View {
-        let model = model
         HStack(spacing: 2) {
-            content
-            Spacer(minLength: 0)
+            tools
         }
-        .padding(.leading, 18)
-        .padding(.trailing, 14)
         .frame(maxWidth: .infinity, minHeight: 64, maxHeight: 64)
+        .overlay(alignment: .leading) {
+            closeButton
+                .padding(.leading, 18)
+        }
         .background(Color.clear.contentShape(Rectangle()).gesture(WindowDragGesture()))
         .background {
             Rectangle()
@@ -27,10 +27,9 @@ struct ToolbarView: View {
         .environment(\.colorScheme, .dark)
     }
 
-    @ViewBuilder
-    private var content: some View {
+    private var closeButton: some View {
         let model = model
-        Button {
+        return Button {
             model.fromToolbar { model.onCommand?(.close) }
         } label: {
             Image(systemName: "xmark")
@@ -43,9 +42,11 @@ struct ToolbarView: View {
         }
         .buttonStyle(.plain)
         .toolbarTip(model, .close)
-        .padding(.trailing, 12)
+    }
 
-        ForEach(ToolbarLayout.items(model.tools), id: \.self) { item in
+    private var tools: some View {
+        let model = model
+        return ForEach(ToolbarLayout.items(model.tools), id: \.self) { item in
             switch item {
             case .tool(let id):
                 ToolButton(model: model, id: id)

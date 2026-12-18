@@ -4,17 +4,16 @@ import ToolAPI
 struct ToolbarTip: Equatable {
     let id: String
     let title: String
-    let keys: String?
     let detail: String?
 
     static func tool(_ descriptor: ToolDescriptor) -> ToolbarTip {
-        ToolbarTip(id: "tool.\(descriptor.id.rawValue)", title: descriptor.name, keys: descriptor.key.uppercased(), detail: descriptor.summary)
+        ToolbarTip(id: "tool.\(descriptor.id.rawValue)", title: descriptor.name, detail: descriptor.summary)
     }
 
-    static let close = ToolbarTip(id: "close", title: "Close", keys: "⌘W", detail: "Discards marks. Clipboard keeps the capture.")
+    static let close = ToolbarTip(id: "close", title: "Close", detail: "Discards marks. Clipboard keeps the capture.")
     static func selectText(_ phase: LiveTextPhase) -> ToolbarTip {
         let detail = phase == .ready(hasText: false) ? "No text found." : "Copy text off the image. Or hold ⌥."
-        return ToolbarTip(id: "select-text", title: "Select Text", keys: "⌥", detail: detail)
+        return ToolbarTip(id: "select-text", title: "Select Text", detail: detail)
     }
 }
 

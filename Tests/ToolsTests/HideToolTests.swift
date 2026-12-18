@@ -5,10 +5,6 @@ import ToolAPI
 @testable import StandardTools
 
 @Suite struct HideToolTests {
-    @Test func redactIsX() {
-        #expect(RedactTool.descriptor.key == "x")
-    }
-
     @Test func shortHideDragIsDiscarded() {
         let style = Style(pixelsPerPoint: 1)
         for tool in [RedactTool() as any Tool] {

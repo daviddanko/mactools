@@ -23,14 +23,12 @@ public struct ToolDescriptor: Sendable {
     public let id: ToolID
     public let name: String
     public let symbol: String
-    public let key: Character
     public let summary: String?
 
-    public init(id: ToolID, name: String, symbol: String, key: Character, summary: String? = nil) {
+    public init(id: ToolID, name: String, symbol: String, summary: String? = nil) {
         self.id = id
         self.name = name
         self.symbol = symbol
-        self.key = key
         self.summary = summary
     }
 }

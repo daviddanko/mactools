@@ -134,6 +134,5 @@ final class SelectTextRecorder {
         #expect(ToolbarTip.selectText(.ready(hasText: true)).detail == "Copy text off the image. Or hold ⌥.")
         #expect(ToolbarTip.selectText(.idle).id == "select-text")
         #expect(ToolbarTip.selectText(.idle).title == "Select Text")
-        #expect(ToolbarTip.selectText(.idle).keys == "⌥")
     }
 }

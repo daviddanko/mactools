@@ -19,8 +19,8 @@ final class TipRecorder {
 @MainActor
 @Suite struct ToolbarTipTests {
     let registry = try! ToolRegistry([BrushTool(), ArrowTool(), RectangleTool(), RedactTool()])
-    let a = ToolbarTip(id: "undo", title: "Undo", keys: "⌘Z", detail: nil)
-    let b = ToolbarTip(id: "redo", title: "Redo", keys: "⇧⌘Z", detail: nil)
+    let a = ToolbarTip(id: "undo", title: "Undo", detail: nil)
+    let b = ToolbarTip(id: "redo", title: "Redo", detail: nil)
 
     func model(_ clock: TestClock = TestClock()) -> EditorModel {
         EditorModel(tools: registry, pixelsPerPoint: 1, now: { MainActor.assumeIsolated { clock.now } })
@@ -101,11 +101,10 @@ final class TipRecorder {
         #expect(m.tip == nil)
     }
 
-    @Test func toolTipsCarryNameKeyAndSummary() {
+    @Test func toolTipsCarryNameAndSummary() {
         let tip = ToolbarTip.tool(BrushTool.descriptor)
         #expect(tip.id == "tool.brush")
         #expect(tip.title == "Pen")
-        #expect(tip.keys == "P")
         #expect(tip.detail == BrushTool.descriptor.summary)
     }
 

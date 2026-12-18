@@ -76,6 +76,13 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
         c.previous(); #expect(c.index == 2)
         #expect(SwitcherCursor(count: 1).index == 0)
     }
+
+    @Test func hoverSelectsOnlyAnExistingItem() {
+        var c = SwitcherCursor(count: 3)
+        c.select(2); #expect(c.index == 2)
+        c.select(3); #expect(c.index == 2)
+        c.select(-1); #expect(c.index == 2)
+    }
 }
 
 @Suite struct SwitcherStripTests {

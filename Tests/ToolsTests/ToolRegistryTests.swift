@@ -3,10 +3,8 @@ import ToolAPI
 @testable import StandardTools
 
 @Suite struct ToolRegistryTests {
-    @Test func registryLooksUpByIDAndKey() throws {
+    @Test func registryLooksUpByID() throws {
         let registry = try ToolRegistry([BrushTool()])
-        #expect(registry.tool(forKey: "P") != nil)
-        #expect(registry.tool(forKey: "x") == nil)
         #expect(registry.tool(for: ToolID(rawValue: "brush")) != nil)
         #expect(registry.first.descriptor.id == ToolID(rawValue: "brush"))
     }

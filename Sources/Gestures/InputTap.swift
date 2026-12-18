@@ -7,7 +7,8 @@ import CoreGraphics
 ///  - middle click: a click with three fingers on the trackpad becomes a middle click
 ///    (a three-finger tap does too, from TouchMonitor);
 ///  - ⌃ + scroll moves one Space left or right, with the script's cooldowns;
-///  - ⌘Tab opens the window switcher in place of the app switcher.
+///  - ⌘Tab opens the window switcher in place of the app switcher; moving
+///    the mouse over one of its icons selects it.
 /// macOS turns a tap off when a callback is slow; the callback turns it back on,
 /// which is what the script's 10-second watcher was for.
 @MainActor
@@ -59,7 +60,7 @@ public final class InputTap {
         if port != nil { return true }
         // Before 27.3 AXIsProcessTrusted answers; from 27.3 only creating the tap does.
         if !AccessibilityAccess.usesProtectionOverride, !AccessibilityAccess.granted { return false }
-        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .scrollWheel, .keyDown, .flagsChanged]
+        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .mouseMoved, .scrollWheel, .keyDown, .flagsChanged]
         let mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         guard let port = CGEvent.tapCreate(
@@ -130,6 +131,9 @@ public final class InputTap {
         case .leftMouseDown, .leftMouseUp:
             if features.windowSwitcher && switcher.handleMouse(type, at: event.location) { return false }
             return handleClick(type, event)
+        case .mouseMoved:
+            if features.windowSwitcher { switcher.handleMove(at: event.location) }
+            return true
         case .keyDown, .flagsChanged:
             if features.windowSwitcher && switcher.handle(type, event, flags: flags) { return false }
             return true

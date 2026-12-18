@@ -16,7 +16,8 @@ struct SwitcherWindow: Identifiable, Equatable {
 
 /// ⌘Tab: every window, not just every app, in place of macOS's app switcher, as
 /// in AltTab. Hold ⌘ and press Tab to go forward (⇧ to go back, ← → work too),
-/// let go of ⌘ to switch, Esc to cancel, or click a window. A quick ⌘Tab
+/// let go of ⌘ to switch, Esc to cancel, or click a window; the mouse moving
+/// over an icon selects it. A quick ⌘Tab
 /// switches to the previous window without showing anything; the panel only
 /// appears when ⌘ is held. The tap swallows the Tab, so the Dock never sees it.
 @MainActor
@@ -79,13 +80,36 @@ final class WindowSwitcher {
             cancel()
             return true
         }
-        let cocoa = CGPoint(x: point.x, y: primary.frame.maxY - point.y)
-        if panel.frame.contains(cocoa), let index = model.strip.index(atX: cocoa.x - panel.frame.minX), model.windows.indices.contains(index) {
+        if let index = iconIndex(at: point, panel: panel, primary: primary) {
             pick(model.windows[index])
         } else {
             cancel()
         }
         return true
+    }
+
+    /// The mouse moved: as in macOS's own switcher, an icon under it becomes
+    /// the selected one. Only real movement counts, so a panel that opens under
+    /// a still mouse keeps its selection.
+    func handleMove(at point: CGPoint) {
+        guard open, let panel, panel.isVisible, let primary = NSScreen.screens.first,
+              let index = iconIndex(at: point, panel: panel, primary: primary, rowOnly: true),
+              index != model.cursor.index
+        else { return }
+        model.cursor.select(index)
+    }
+
+    /// The icon at a point in the tap's coordinates (top-left origin), or nil.
+    /// `rowOnly` limits it to the band of the icons, not the label below.
+    private func iconIndex(at point: CGPoint, panel: NSPanel, primary: NSScreen, rowOnly: Bool = false) -> Int? {
+        let cocoa = CGPoint(x: point.x, y: primary.frame.maxY - point.y)
+        guard panel.frame.contains(cocoa) else { return nil }
+        if rowOnly {
+            let top = panel.frame.maxY - SwitcherStrip.verticalPadding - (model.anyTitles ? SwitcherView.titleLine : 0)
+            guard cocoa.y <= top, cocoa.y >= top - model.strip.cell else { return nil }
+        }
+        guard let index = model.strip.index(atX: cocoa.x - panel.frame.minX), model.windows.indices.contains(index) else { return nil }
+        return index
     }
 
     func cancel() {
@@ -175,7 +199,7 @@ final class WindowSwitcher {
         for candidate in candidates { perApp[candidate.window.pid, default: 0] += 1 }
         var accessibility: [pid_t: Set<CGWindowID>?] = [:]
         var shown: [(pid: pid_t, title: String, size: CGSize)] = []
-        return candidates.compactMap { candidate -> SwitcherWindow? in
+        let kept = candidates.compactMap { candidate -> SwitcherWindow? in
             let window = candidate.window
             guard perApp[window.pid, default: 0] > 1 else { return window }
             if accessibility[window.pid] == nil { accessibility[window.pid] = .some(accessibilityWindows(window.pid)) }
@@ -195,6 +219,9 @@ final class WindowSwitcher {
             shown.append((window.pid, window.title, candidate.size))
             return window
         }
+        let summary = kept.map { "\($0.app) pid \($0.pid) window \($0.id)" }.joined(separator: ", ")
+        switcherLog.notice("Listed \(kept.count) of \(candidates.count): \(summary, privacy: .public)")
+        return kept
     }
 
     /// The windows Accessibility lists for an app, or nil when it can't say

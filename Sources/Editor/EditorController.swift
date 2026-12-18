@@ -166,10 +166,6 @@ public final class EditorController {
                 return true
             }
             return handle(.close)
-        case .selectTool(let key):
-            guard let tool = model.tools.tool(forKey: key) else { return true }
-            model.selectTool(tool.descriptor.id)
-            window.invalidateCursorRects(for: canvas)
         case .ignore:
             break
         }

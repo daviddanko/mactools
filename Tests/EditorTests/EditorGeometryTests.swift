@@ -7,8 +7,8 @@ import Testing
 
     @Test func smallImageAtOneToOne() {
         let l = EditorGeometry.layout(imagePoints: CGSize(width: 400, height: 300), visibleFrame: visible)
-        #expect(l.windowFrame == CGRect(x: 290, y: 300, width: 920, height: 400))
-        #expect(l.imageRect == CGRect(x: 260, y: 22, width: 400, height: 300))
+        #expect(l.windowFrame == CGRect(x: 528, y: 300, width: 444, height: 400))
+        #expect(l.imageRect == CGRect(x: 22, y: 22, width: 400, height: 300))
     }
 
     @Test func largeImageScalesToFit() {
@@ -20,7 +20,13 @@ import Testing
     @Test func tallImageScalesToFit() {
         let l = EditorGeometry.layout(imagePoints: CGSize(width: 396, height: 1584), visibleFrame: visible)
         #expect(abs(l.imageRect.width - 195) < 0.001 && abs(l.imageRect.height - 780) < 0.001)
-        #expect(abs(l.windowFrame.width - 920) < 0.001 && abs(l.windowFrame.height - 880) < 0.001)
+        #expect(abs(l.windowFrame.width - 340) < 0.001 && abs(l.windowFrame.height - 880) < 0.001)
+    }
+
+    @Test func tinyImageGetsNarrowWindow() {
+        let l = EditorGeometry.layout(imagePoints: CGSize(width: 120, height: 80), visibleFrame: visible)
+        #expect(l.windowFrame.size == CGSize(width: 340, height: 180))
+        #expect(l.imageRect == CGRect(x: 110, y: 22, width: 120, height: 80))
     }
 
     @Test func viewPointMapsToImagePixel() {

@@ -56,7 +56,6 @@ To update, run the same line and replace the app.
 | ⇧⌘2 | Capture (changeable in Settings) |
 | ⌘Tab · ⇧⌘Tab | Next · previous window (extra) |
 | ⌘C · ⌘S · ⌘W | Copy and close · Save to Downloads and close · Discard |
-| P · A · R · X | Pen · Arrow · Rectangle · Redact |
 | ⌥ (hold) | Select text |
 | ⌘Z | Undo |
 

@@ -91,6 +91,8 @@ public struct SwitcherCursor: Sendable, Equatable {
 
     public mutating func next() { if count > 0 { index = (index + 1) % count } }
     public mutating func previous() { if count > 0 { index = (index - 1 + count) % count } }
+    /// Jumps to an item, as the mouse does when it moves over an icon.
+    public mutating func select(_ i: Int) { if (0..<count).contains(i) { index = i } }
 }
 
 /// The ⌘Tab panel's geometry, measured from macOS 27's own app switcher (in

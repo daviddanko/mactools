@@ -37,10 +37,8 @@ import ToolAPI
         }
     }
 
-    @Test func registryWithAllToolsHasUniqueKeys() throws {
+    @Test func registryHoldsAllToolsInOrder() throws {
         let registry = try ToolRegistry([BrushTool(), ArrowTool(), RectangleTool(), RedactTool()])
-        #expect(registry.tool(forKey: "a")?.descriptor.id == ArrowTool.descriptor.id)
-        #expect(registry.tool(forKey: "p")?.descriptor.id == BrushTool.descriptor.id)
         #expect(registry.descriptors.map(\.name) == ["Pen", "Arrow", "Rectangle", "Redact"])
     }
 }

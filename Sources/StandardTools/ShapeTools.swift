@@ -22,7 +22,7 @@ enum ShapeToolBehavior {
 }
 
 public struct RectangleTool: Tool {
-    public static let descriptor = ToolDescriptor(id: ToolID(rawValue: "rectangle"), name: "Rectangle", symbol: "rectangle", key: "r", summary: "Shift for a square.")
+    public static let descriptor = ToolDescriptor(id: ToolID(rawValue: "rectangle"), name: "Rectangle", symbol: "rectangle", summary: "Shift for a square.")
 
     public init() {}
 
@@ -40,7 +40,7 @@ public struct RectangleTool: Tool {
 }
 
 public struct ArrowTool: Tool {
-    public static let descriptor = ToolDescriptor(id: ToolID(rawValue: "arrow"), name: "Arrow", symbol: "arrow.up.right", key: "a", summary: "Shift for 45° steps.")
+    public static let descriptor = ToolDescriptor(id: ToolID(rawValue: "arrow"), name: "Arrow", symbol: "arrow.up.right", summary: "Shift for 45° steps.")
 
     public init() {}
 

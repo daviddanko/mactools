@@ -6,7 +6,6 @@ public enum EditorCommand: Equatable, Sendable {
     case undo
     case redo
     case escape
-    case selectTool(Character)
     case save
     case ignore
 }
@@ -35,9 +34,6 @@ public enum EditorKeys {
             case "z": return shift ? .redo : .undo
             default: return nil
             }
-        }
-        if !command, !option, !control, key.count == 1, let letter = key.first, letter.isLetter {
-            return .selectTool(letter)
         }
         return nil
     }

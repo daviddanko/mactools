@@ -6,15 +6,9 @@ struct TipView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                Text(tip.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.95))
-                Spacer(minLength: 0)
-                if let keys = tip.keys {
-                    Keycap(text: keys)
-                }
-            }
+            Text(tip.title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.95))
             if let detail = tip.detail {
                 Text(detail)
                     .font(.system(size: 11))
@@ -71,20 +65,5 @@ final class TipController {
         panel.isReleasedWhenClosed = false
         panel.appearance = NSAppearance(named: .darkAqua)
         return panel
-    }
-}
-
-struct Keycap: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(Color.white.opacity(0.5))
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, 5)
-            .frame(minWidth: 18, minHeight: 16)
-            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).stroke(Color.white.opacity(0.3), lineWidth: 1))
     }
 }

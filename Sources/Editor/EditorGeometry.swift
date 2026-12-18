@@ -9,7 +9,9 @@ public enum EditorGeometry {
     public static let toolbarHeight: CGFloat = 64
     public static let stageTop: CGFloat = 14
     public static let stagePadding: CGFloat = 22
-    public static let minimumWidth: CGFloat = 920
+    /// Narrowest window: room for the centred tools with the close button
+    /// clear of them on the left. Small captures get a small editor.
+    public static let minimumWidth: CGFloat = 340
     public static let screenPercent: CGFloat = 88
 
     public static func layout(imagePoints: CGSize, visibleFrame: CGRect) -> EditorLayout {
