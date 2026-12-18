@@ -25,8 +25,12 @@ if ! $allow_dirty && [ -n "$(git status --porcelain)" ]; then
 fi
 
 if [ -e /Volumes/MacTools ]; then
-  echo "Eject the mounted MacTools disk image first: the new one must mount as /Volumes/MacTools to be laid out" >&2
-  exit 1
+  # Usually the last download, still open: eject it so the new one can mount
+  # as /Volumes/MacTools to be laid out.
+  hdiutil detach /Volumes/MacTools -force >/dev/null || {
+    echo "Can't eject the mounted MacTools disk image; eject it and try again" >&2
+    exit 1
+  }
 fi
 
 ./build.sh
