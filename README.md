@@ -1,0 +1,85 @@
+# MacTools
+
+A small macOS menu-bar app: a screenshot tool, plus a few things macOS
+doesn't do on its own. Needs macOS 26 or later.
+
+## What it does
+
+**Screenshots**
+
+- **⇧⌘2 from any app** freezes the screen; drag an area and it's on the
+  clipboard as a full-resolution PNG. Works over full-screen apps and video.
+- **A preview grows out of the notch.** Ignore it and it goes away, hover to
+  keep it, click it to mark the image up.
+- **The editor** has a pen, arrows, rectangles and Redact, all in one bright
+  red, then Copy, Share or Save as PNG or JPEG. Select Text (or hold ⌥)
+  copies text straight off the image.
+- **Private:** it works offline and saves nothing unless you choose Save.
+
+**Extras** (each off until you turn it on in Settings → Extras)
+
+- **⌘Tab shows every window**, not just every app: two VS Code windows are
+  two icons. It looks like macOS's own switcher; the app's name shows under
+  the selected icon, plus the window title when that app has several windows.
+  A quick ⌘Tab jumps back to the previous window without showing the panel.
+- **Three-finger middle click** on the trackpad.
+- **⌃ + scroll switches Spaces**, one Space per notch.
+
+## Install
+
+Download the DMG in Terminal, then drag MacTools to Applications:
+
+```bash
+curl -fL https://github.com/daviddanko/mactools/releases/latest/download/MacTools.dmg -o /tmp/MacTools.dmg && open /tmp/MacTools.dmg
+```
+
+Downloaded this way, MacTools opens straight away. Downloaded in a browser,
+macOS blocks the first open because the app isn't notarised: choose **Done**,
+then System Settings → Privacy & Security → **Open Anyway**.
+
+To update, run the same line and replace the app.
+
+## Permissions
+
+- **Screen Recording**, for screenshots. On first launch MacTools opens a
+  short guide with a button to the right settings page and one to relaunch.
+- **For the extras:** on macOS 27.3 and later, allow MacTools in Privacy &
+  Security → **System & App Protection Override**; before 27.3, in
+  **Accessibility**. The extras start by themselves once allowed. With every
+  extra off, MacTools reads no input at all.
+
+## Keys
+
+| Key | Does |
+|---|---|
+| ⇧⌘2 | Capture (changeable in Settings) |
+| ⌘Tab · ⇧⌘Tab | Next · previous window (extra) |
+| ⌘C · ⌘S · ⌘W | Copy and close · Save · Discard |
+| P · A · R · X | Pen · Arrow · Rectangle · Redact |
+| ⌥ (hold) | Select text |
+| ⌘Z · ⇧⌘Z | Undo · Redo |
+
+## Releases
+
+Each version has one release on the [releases page](../../releases/latest).
+Every push to the `mactools` branch builds MacTools on the owner's Mac (a
+self-hosted GitHub runner) and updates that release as its next build, with
+notes listing everything new in the version. A new version starts a new
+release at build 1.
+
+## Build from source
+
+Command Line Tools are enough, no Xcode:
+
+```bash
+xcode-select --install
+scripts/make-cert.sh        # once: a local signing certificate
+./build.sh --install --run  # builds, installs to ~/Applications and opens it
+```
+
+The certificate keeps the app's identity stable, so permissions stay allowed
+across rebuilds. `scripts/make-dmg.sh` makes a shareable disk image.
+
+## License
+
+[MIT](LICENSE).

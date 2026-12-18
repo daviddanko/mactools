@@ -1,0 +1,146 @@
+import Testing
+@testable import Gestures
+
+private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
+    (0..<n).map { ThreeFingerTap.Point(x: 0.3 + Float($0) * 0.1 + dx, y: 0.5) }
+}
+
+@Suite struct ThreeFingerTapTests {
+    @Test func quickStillTapCounts() {
+        var tap = ThreeFingerTap()
+        #expect(!tap.frame(pts(2), at: 0))
+        #expect(!tap.frame(pts(3), at: 0.02))
+        #expect(!tap.frame(pts(3), at: 0.1))
+        #expect(tap.frame([], at: 0.15))
+    }
+
+    @Test func slowTapDoesNot() {
+        var tap = ThreeFingerTap()
+        _ = tap.frame(pts(3), at: 0)
+        #expect(!tap.frame([], at: 0.5))
+    }
+
+    @Test func swipeDoesNot() {
+        var tap = ThreeFingerTap()
+        _ = tap.frame(pts(3), at: 0)
+        _ = tap.frame(pts(3, dx: 0.1), at: 0.1)
+        #expect(!tap.frame([], at: 0.15))
+    }
+
+    @Test func twoOrFourFingersDoNot() {
+        var tap = ThreeFingerTap()
+        _ = tap.frame(pts(2), at: 0)
+        #expect(!tap.frame([], at: 0.1))
+        _ = tap.frame(pts(4), at: 1)
+        #expect(!tap.frame([], at: 1.1))
+    }
+
+    @Test func pressedTouchDoesNotAddAClick() {
+        var tap = ThreeFingerTap()
+        _ = tap.frame(pts(3), at: 0)
+        tap.pressed = true
+        #expect(!tap.frame([], at: 0.1))
+        _ = tap.frame(pts(3), at: 1)
+        #expect(tap.frame([], at: 1.1), "the flag clears with the lift")
+    }
+}
+
+@Suite struct SpaceScrollGateTests {
+    @Test func directionFollowsTheWheel() {
+        var gate = SpaceScrollGate()
+        #expect(gate.step(delta: 1, at: 0) == .left)
+        #expect(gate.step(delta: -1, at: 1) == .right)
+    }
+
+    @Test func cooldownsHold() {
+        var gate = SpaceScrollGate()
+        #expect(gate.step(delta: 1, at: 0) == .left)
+        #expect(gate.step(delta: 1, at: 0.3) == nil)
+        #expect(gate.step(delta: 1, at: 0.41) == .left)
+        #expect(gate.step(delta: 3, at: 0.57) == .left, "a hard flick only waits 0.15 s")
+    }
+
+    @Test func driftIsIgnored() {
+        var gate = SpaceScrollGate()
+        #expect(gate.step(delta: 0.1, at: 0) == nil)
+        #expect(gate.step(delta: 1, at: 0.01) == .left, "drift doesn't start the cooldown")
+    }
+}
+
+@Suite struct SwitcherCursorTests {
+    @Test func startsOnThePreviousWindowAndWraps() {
+        var c = SwitcherCursor(count: 3)
+        #expect(c.index == 1)
+        c.next(); #expect(c.index == 2)
+        c.next(); #expect(c.index == 0)
+        c.previous(); #expect(c.index == 2)
+        #expect(SwitcherCursor(count: 1).index == 0)
+    }
+}
+
+@Suite struct SwitcherStripTests {
+    @Test func fewWindowsGetFullIcons() {
+        let strip = SwitcherStrip(count: 3, available: 1400)
+        #expect(strip.icon == SwitcherStrip.fullIcon)
+        #expect(strip.width == 3 * 120 + 2 * 14 + 2 * 28)
+    }
+
+    @Test func sixAppsMatchTheNativePanel() {
+        #expect(SwitcherStrip(count: 6, available: 1400).width == 846)
+    }
+
+    @Test func manyWindowsShrinkToFit() {
+        let strip = SwitcherStrip(count: 20, available: 1400)
+        #expect(strip.icon < SwitcherStrip.fullIcon)
+        #expect(strip.width <= 1400)
+    }
+
+    @Test func iconsNeverShrinkBelowTheMinimum() {
+        #expect(SwitcherStrip(count: 200, available: 1000).icon == SwitcherStrip.minIcon)
+    }
+
+    @Test func aShortLabelStaysUnderItsIcon() {
+        let strip = SwitcherStrip(count: 8, available: 1400)
+        let first = SwitcherStrip.padding + strip.cell / 2
+        #expect(strip.labelCenter(index: 0, label: 30) == first)
+        #expect(strip.labelCenter(index: 7, label: 30) == strip.width - first)
+    }
+
+    @Test func aLongLabelStaysInsideThePanel() {
+        let strip = SwitcherStrip(count: 8, available: 1400)
+        let half = SwitcherStrip.labelWidth / 2
+        #expect(strip.labelCenter(index: 0, label: 900) == SwitcherStrip.padding + half)
+        #expect(strip.labelCenter(index: 7, label: 900) == strip.width - SwitcherStrip.padding - half)
+        #expect(strip.labelCenter(index: 4, label: 900) == SwitcherStrip.padding + 4 * (strip.cell + SwitcherStrip.gap) + strip.cell / 2)
+    }
+
+    @Test func titleOnlyWhenTheAppHasSeveralWindows() {
+        let owners = [1, 2, 1, 3]
+        #expect(SwitcherStrip.showsTitle(owners: owners, index: 0))
+        #expect(SwitcherStrip.showsTitle(owners: owners, index: 2))
+        #expect(!SwitcherStrip.showsTitle(owners: owners, index: 1))
+        #expect(!SwitcherStrip.showsTitle(owners: owners, index: 9))
+    }
+}
+
+@Suite struct SwitcherFilterTests {
+    @Test func aWindowAccessibilityListsIsShown() {
+        #expect(SwitcherFilter.shows(onScreen: true, inAccessibility: true, onSomeSpace: true, appHidden: false))
+        #expect(SwitcherFilter.shows(onScreen: false, inAccessibility: true, onSomeSpace: false, appHidden: false))
+    }
+
+    @Test func anInvisibleWindowIsHidden() {
+        #expect(!SwitcherFilter.shows(onScreen: true, inAccessibility: false, onSomeSpace: true, appHidden: false))
+        #expect(!SwitcherFilter.shows(onScreen: false, inAccessibility: false, onSomeSpace: false, appHidden: false))
+    }
+
+    @Test func aWindowOnAnotherSpaceIsShown() {
+        #expect(SwitcherFilter.shows(onScreen: false, inAccessibility: false, onSomeSpace: true, appHidden: false))
+    }
+
+    @Test func unknownAnswersShowTheWindow() {
+        #expect(SwitcherFilter.shows(onScreen: true, inAccessibility: nil, onSomeSpace: nil, appHidden: false))
+        #expect(SwitcherFilter.shows(onScreen: false, inAccessibility: false, onSomeSpace: nil, appHidden: false))
+        #expect(SwitcherFilter.shows(onScreen: false, inAccessibility: false, onSomeSpace: false, appHidden: true))
+    }
+}

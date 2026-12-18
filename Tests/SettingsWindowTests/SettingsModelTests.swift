@@ -1,0 +1,214 @@
+import MacToolsCore
+import Testing
+@testable import SettingsWindow
+
+@MainActor
+final class FakeHost: SettingsHost {
+    var settings: AppSettings
+    var applied: [AppSettings] = []
+    var suspends = 0
+    var resumes = 0
+    var tried: [Shortcut] = []
+    var problem: ShortcutProblem?
+    var screenRecordingAllowed = true
+    var accessibilityAllowed = true
+
+    init(_ settings: AppSettings = .defaults) {
+        self.settings = settings
+    }
+
+    func apply(_ settings: AppSettings) {
+        self.settings = settings
+        applied.append(settings)
+    }
+
+    func suspendShortcut() {
+        suspends += 1
+    }
+
+    func setShortcut(_ shortcut: Shortcut) -> ShortcutProblem? {
+        tried.append(shortcut)
+        return problem
+    }
+
+    func resumeShortcut() {
+        resumes += 1
+    }
+
+    func openScreenRecordingSettings() {}
+
+    func openAccessibilitySettings() {}
+}
+
+struct LoginFailure: Error {}
+
+@MainActor
+final class FakeLoginItem: LoginItem {
+    var status: LoginItemStatus = .disabled
+    var onEnable: LoginItemStatus = .enabled
+    var throwsOnSet = false
+
+    func setEnabled(_ enabled: Bool) throws {
+        if throwsOnSet {
+            throw LoginFailure()
+        }
+        status = enabled ? onEnable : .disabled
+    }
+
+    func openSystemSettings() {}
+}
+
+@MainActor
+@Suite struct SettingsModelTests {
+    let build = BuildInfo(version: "0.10.0", commit: "abc1234")
+
+    func model(_ host: FakeHost, login: FakeLoginItem = FakeLoginItem()) -> SettingsModel {
+        SettingsModel(host: host, loginItem: login, build: build)
+    }
+
+    @Test func recordingSuspendsAndSavesANewShortcut() {
+        let host = FakeHost()
+        let m = model(host)
+        m.beginRecording()
+        #expect(host.suspends == 1)
+        #expect(m.isRecording)
+        let wanted = Shortcut(keyCode: 21, modifiers: [.control, .option])
+        m.record(keyCode: 21, modifiers: [.control, .option], isModifierKey: false)
+        #expect(host.applied.last?.shortcut == wanted)
+        #expect(m.settings.shortcut == wanted)
+        #expect(!m.isRecording)
+        #expect(m.shortcutError == nil)
+    }
+
+    @Test func rejectedKeepsRecording() {
+        let host = FakeHost()
+        let m = model(host)
+        m.beginRecording()
+        m.record(keyCode: 19, modifiers: [.shift], isModifierKey: false)
+        #expect(m.isRecording)
+        #expect(m.shortcutError == "Needs ⌘, ⌃ or ⌥")
+        #expect(host.applied.isEmpty)
+    }
+
+    @Test func takenShortcutKeepsTheOld() {
+        let host = FakeHost()
+        host.problem = .inUse
+        let m = model(host)
+        m.beginRecording()
+        m.record(keyCode: 21, modifiers: [.command], isModifierKey: false)
+        #expect(m.shortcutError == "Already used by another app")
+        #expect(m.settings.shortcut == .defaultCapture)
+        #expect(host.applied.isEmpty)
+        #expect(host.resumes == 0)
+        #expect(!m.isRecording)
+    }
+
+    @Test func closingWhileRecordingRestoresTheShortcut() {
+        let host = FakeHost()
+        let m = model(host)
+        m.beginRecording()
+        m.windowClosed()
+        #expect(host.resumes == 1)
+        #expect(!m.isRecording)
+        m.windowClosed()
+        #expect(host.resumes == 1)
+    }
+
+    @Test func escCancels() {
+        let host = FakeHost()
+        let m = model(host)
+        m.beginRecording()
+        m.record(keyCode: 53, modifiers: [], isModifierKey: false)
+        #expect(host.resumes == 1)
+        #expect(!m.isRecording)
+        #expect(host.tried.isEmpty)
+    }
+
+    @Test func loginTogglesShowTheRealStatus() {
+        let login = FakeLoginItem()
+        login.onEnable = .requiresApproval
+        let m = model(FakeHost(), login: login)
+        m.setLaunchAtLogin(true)
+        #expect(m.loginStatus == .requiresApproval)
+        #expect(!m.settings.launchAtLogin)
+
+        let failing = FakeLoginItem()
+        failing.throwsOnSet = true
+        let f = model(FakeHost(), login: failing)
+        f.setLaunchAtLogin(true)
+        #expect(f.loginFailed)
+        #expect(f.loginStatus == .disabled)
+        f.refresh()
+        #expect(!f.loginFailed)
+    }
+
+    @Test func valuesAreClamped() {
+        var stored = AppSettings.defaults
+        stored.frost = 40
+        let host = FakeHost(stored)
+        let m = model(host)
+        #expect(m.settings.frost == 10)
+        m.setPreviewSeconds(1)
+        #expect(m.settings.previewSeconds == 2)
+        #expect(host.applied.count == 1)
+        m.setFrost(16)
+        #expect(host.applied.count == 1)
+        m.setDim(11)
+        #expect(m.settings.dim == 10)
+    }
+
+    @Test func dimKeepsFrost() {
+        let host = FakeHost()
+        let m = model(host)
+        m.setDim(8)
+        #expect(host.applied.last?.dim == 8)
+        #expect(host.applied.last?.frost == AppSettings.defaults.frost)
+    }
+
+    @Test func menuBarIconFollowsTheToggle() {
+        let host = FakeHost()
+        let m = model(host)
+        m.setShowMenuBarIcon(false)
+        #expect(host.applied.last?.showMenuBarIcon == false)
+        m.setShowMenuBarIcon(true)
+        #expect(host.applied.last?.showMenuBarIcon == true)
+    }
+
+    @Test func footerSaysScreenRecording() {
+        let host = FakeHost()
+        #expect(model(host).footer == "MacTools 0.10.0 (abc1234) · Screen Recording: allowed")
+        host.screenRecordingAllowed = false
+        #expect(model(host).footer.hasSuffix("not allowed"))
+    }
+}
+
+@MainActor
+@Suite struct ExtrasSettingsTests {
+    @Test func togglesReachTheHost() {
+        let host = FakeHost()
+        let model = SettingsModel(host: host, loginItem: FakeLoginItem(), build: BuildInfo(version: "1", commit: "abc1234"))
+        model.setMiddleClick(true)
+        model.setSpaceScroll(true)
+        model.setWindowSwitcher(true)
+        #expect(host.settings.middleClick && host.settings.spaceScroll && host.settings.windowSwitcher)
+        #expect(!model.extrasNeedAccess)
+    }
+
+    @Test func extrasWithoutAccessAreFlagged() {
+        let host = FakeHost()
+        host.accessibilityAllowed = false
+        let model = SettingsModel(host: host, loginItem: FakeLoginItem(), build: BuildInfo(version: "1", commit: "abc1234"))
+        #expect(!model.extrasNeedAccess)
+        model.setWindowSwitcher(true)
+        #expect(model.extrasNeedAccess)
+    }
+
+    @Test func accessGainedWhenApplyingClearsTheFlag() {
+        let host = FakeHost()
+        host.accessibilityAllowed = false
+        let model = SettingsModel(host: host, loginItem: FakeLoginItem(), build: BuildInfo(version: "1", commit: "abc1234"))
+        host.accessibilityAllowed = true
+        model.setMiddleClick(true)
+        #expect(!model.extrasNeedAccess)
+    }
+}

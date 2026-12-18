@@ -1,0 +1,354 @@
+import AppKit
+import ApplicationServices
+import MacToolsCore
+import SwiftUI
+
+/// One window of another app, for the switcher.
+struct SwitcherWindow: Identifiable, Equatable {
+    let id: CGWindowID
+    let pid: pid_t
+    let title: String
+    let app: String
+    let icon: NSImage?
+
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+}
+
+/// ⌘Tab: every window, not just every app, in place of macOS's app switcher, as
+/// in AltTab. Hold ⌘ and press Tab to go forward (⇧ to go back, ← → work too),
+/// let go of ⌘ to switch, Esc to cancel, or click a window. A quick ⌘Tab
+/// switches to the previous window without showing anything; the panel only
+/// appears when ⌘ is held. The tap swallows the Tab, so the Dock never sees it.
+@MainActor
+final class WindowSwitcher {
+    static let showDelay: TimeInterval = 0.12
+
+    private let model = SwitcherModel()
+    private var panel: NSPanel?
+    private var showTimer: Timer?
+    private var open = false
+    private let log = Log.logger("switcher")
+
+    /// True when the event belonged to the switcher and is swallowed.
+    func handle(_ type: CGEventType, _ event: CGEvent, flags: CGEventFlags) -> Bool {
+        if type == .flagsChanged {
+            if open && !flags.contains(.maskCommand) { commit() }
+            return false
+        }
+        let key = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
+        if !open {
+            guard key == KeyCode.tab, flags.subtracting(.maskShift) == .maskCommand else { return false }
+            let windows = Self.listWindows()
+            guard !windows.isEmpty else { return false }
+            model.windows = windows
+            model.cursor = SwitcherCursor(count: windows.count)
+            model.strip = SwitcherStrip(count: windows.count, available: Self.availableWidth())
+            if flags.contains(.maskShift) { model.cursor.previous(); model.cursor.previous() }
+            open = true
+            showTimer = Timer.scheduledTimer(withTimeInterval: Self.showDelay, repeats: false) { [weak self] _ in
+                MainActor.assumeIsolated { self?.show() }
+            }
+            return true
+        }
+        switch key {
+        case KeyCode.tab:
+            if flags.contains(.maskShift) { model.cursor.previous() } else { model.cursor.next() }
+        case KeyCode.right: model.cursor.next()
+        case KeyCode.left: model.cursor.previous()
+        case KeyCode.returnKey: commit()
+        case KeyCode.escape: cancel()
+        default: break
+        }
+        return true
+    }
+
+    func cancel() {
+        open = false
+        showTimer?.invalidate()
+        showTimer = nil
+        panel?.orderOut(nil)
+    }
+
+    private func commit() {
+        let chosen = model.windows.indices.contains(model.cursor.index) ? model.windows[model.cursor.index] : nil
+        cancel()
+        if let chosen { Self.focus(chosen) }
+    }
+
+    private func pick(_ window: SwitcherWindow) {
+        cancel()
+        Self.focus(window)
+    }
+
+    private func show() {
+        guard open else { return }
+        let panel = self.panel ?? makePanel()
+        self.panel = panel
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        guard let screen else { return }
+        model.strip = SwitcherStrip(count: model.windows.count, available: screen.visibleFrame.width - 80)
+        let host = panel.contentView
+        host?.layoutSubtreeIfNeeded()
+        let size = host?.fittingSize ?? CGSize(width: model.strip.width, height: 160)
+        panel.setFrame(CGRect(x: screen.frame.midX - size.width / 2, y: screen.frame.midY - size.height / 2, width: size.width, height: size.height), display: true)
+        panel.orderFrontRegardless()
+    }
+
+    private static func availableWidth() -> Double {
+        let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+        return (screen?.visibleFrame.width ?? 1280) - 80
+    }
+
+    private func makePanel() -> NSPanel {
+        let panel = NSPanel(contentRect: CGRect(x: 0, y: 0, width: 600, height: 200), styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
+        panel.level = .popUpMenu
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        let host = NSHostingView(rootView: SwitcherView(model: model) { [weak self] in self?.pick($0) })
+        host.sizingOptions = [.intrinsicContentSize]
+        panel.contentView = host
+        return panel
+    }
+
+    // MARK: - Windows
+
+    /// Every normal window of a regular app, front to back, on any Space and
+    /// minimised ones too. Titles come from the Screen Recording access MacTools
+    /// already has. An app with several windows is checked against
+    /// Accessibility and the Spaces, so a window it keeps unseen is left out
+    /// (see `SwitcherFilter`); apps with one window skip that, to stay quick.
+    static func listWindows() -> [SwitcherWindow] {
+        guard let info = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return [] }
+        let own = ProcessInfo.processInfo.processIdentifier
+        var apps: [pid_t: NSRunningApplication] = [:]
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+            apps[app.processIdentifier] = app
+        }
+        var seen = Set<CGWindowID>()
+        var candidates: [(window: SwitcherWindow, onScreen: Bool, size: CGSize)] = []
+        for entry in info {
+            guard
+                let id = entry[kCGWindowNumber as String] as? CGWindowID,
+                let pid = entry[kCGWindowOwnerPID as String] as? pid_t, pid != own,
+                let app = apps[pid],
+                (entry[kCGWindowLayer as String] as? Int) == 0,
+                let title = entry[kCGWindowName as String] as? String, !title.isEmpty,
+                let boundsDict = entry[kCGWindowBounds as String] as? NSDictionary,
+                let bounds = CGRect(dictionaryRepresentation: boundsDict as CFDictionary),
+                bounds.width >= 120, bounds.height >= 80,
+                (entry[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                seen.insert(id).inserted
+            else { continue }
+            let onScreen = entry[kCGWindowIsOnscreen as String] as? Bool ?? false
+            candidates.append((SwitcherWindow(id: id, pid: pid, title: title, app: app.localizedName ?? "", icon: app.icon), onScreen, bounds.size))
+        }
+        var perApp: [pid_t: Int] = [:]
+        for candidate in candidates { perApp[candidate.window.pid, default: 0] += 1 }
+        var accessibility: [pid_t: Set<CGWindowID>?] = [:]
+        var shown: [(pid: pid_t, title: String, size: CGSize)] = []
+        return candidates.compactMap { candidate -> SwitcherWindow? in
+            let window = candidate.window
+            guard perApp[window.pid, default: 0] > 1 else { return window }
+            if accessibility[window.pid] == nil { accessibility[window.pid] = .some(accessibilityWindows(window.pid)) }
+            let listed = accessibility[window.pid].flatMap { $0 }
+            let inAccessibility = listed.map { $0.contains(window.id) }
+            let onSomeSpace = candidate.onScreen ? true : WindowSpaces.isOnSomeSpace(window.id)
+            let hidden = apps[window.pid]?.isHidden ?? false
+            // A second window of one app with the same title and size is a copy
+            // nobody sees: the front one is the one to switch to.
+            let copy = shown.contains { $0.pid == window.pid && $0.title == window.title && $0.size == candidate.size }
+            let shows = !copy && SwitcherFilter.shows(onScreen: candidate.onScreen, inAccessibility: inAccessibility, onSomeSpace: onSomeSpace, appHidden: hidden)
+            let accessibilityText = inAccessibility.map { String($0) } ?? "unknown"
+            let spaceText = onSomeSpace.map { String($0) } ?? "unknown"
+            let verdict = shows ? "shown" : "left out"
+            switcherLog.notice("\(window.app, privacy: .public) window \(window.id): on screen \(candidate.onScreen), Accessibility \(accessibilityText, privacy: .public), on a Space \(spaceText, privacy: .public), \(Int(candidate.size.width))x\(Int(candidate.size.height)), copy \(copy) -> \(verdict, privacy: .public)")
+            guard shows else { return nil }
+            shown.append((window.pid, window.title, candidate.size))
+            return window
+        }
+    }
+
+    /// The windows Accessibility lists for an app, or nil when it can't say
+    /// (no access, the app doesn't answer, or it lists none).
+    private static func accessibilityWindows(_ pid: pid_t) -> Set<CGWindowID>? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.1)
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, "AXWindows" as CFString, &value) == .success,
+              let windows = value as? [AXUIElement] else { return nil }
+        let ids = Set(windows.compactMap { AXWindowID.of($0) })
+        return ids.isEmpty ? nil : ids
+    }
+
+    /// Brings one window forward: un-minimise and raise it through
+    /// Accessibility, then make its app frontmost.
+    static func focus(_ window: SwitcherWindow) {
+        let app = AXUIElementCreateApplication(window.pid)
+        var value: CFTypeRef?
+        if AXUIElementCopyAttributeValue(app, "AXWindows" as CFString, &value) == .success, let windows = value as? [AXUIElement] {
+            for element in windows where AXWindowID.of(element) == window.id {
+                AXUIElementSetAttributeValue(element, "AXMinimized" as CFString, kCFBooleanFalse)
+                AXUIElementPerformAction(element, "AXRaise" as CFString)
+                AXUIElementSetAttributeValue(element, "AXMain" as CFString, kCFBooleanTrue)
+            }
+        }
+        AXUIElementSetAttributeValue(app, "AXFrontmost" as CFString, kCFBooleanTrue)
+        _ = NSRunningApplication(processIdentifier: window.pid)?.activate()
+    }
+}
+
+private let switcherLog = Log.logger("switcher")
+
+/// Whether a window is on any Space: a window an app ordered out is on none.
+/// Private calls AltTab uses too, looked up at run time; nil when missing.
+enum WindowSpaces {
+    private typealias Connection = @convention(c) () -> Int32
+    private typealias CopySpaces = @convention(c) (Int32, Int32, CFArray) -> Unmanaged<CFArray>?
+    private static let connection: Connection? = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGSMainConnectionID").map { unsafeBitCast($0, to: Connection.self) }
+    private static let copySpaces: CopySpaces? = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGSCopySpacesForWindows").map { unsafeBitCast($0, to: CopySpaces.self) }
+    private static let allSpaces: Int32 = 0x7
+
+    static func isOnSomeSpace(_ id: CGWindowID) -> Bool? {
+        guard let connection, let copySpaces,
+              let spaces = copySpaces(connection(), allSpaces, [NSNumber(value: id)] as CFArray)?.takeRetainedValue()
+        else { return nil }
+        return CFArrayGetCount(spaces) > 0
+    }
+}
+
+/// The CGWindowID behind an Accessibility window: a private call every window
+/// switcher uses, looked up at run time.
+enum AXWindowID {
+    private typealias Fn = @convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError
+    private static let fn: Fn? = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_AXUIElementGetWindow").map { unsafeBitCast($0, to: Fn.self) }
+
+    static func of(_ element: AXUIElement) -> CGWindowID? {
+        var id: CGWindowID = 0
+        guard let fn, fn(element, &id) == .success else { return nil }
+        return id
+    }
+}
+
+@MainActor
+@Observable
+final class SwitcherModel {
+    var windows: [SwitcherWindow] = []
+    var cursor = SwitcherCursor(count: 0)
+    var strip = SwitcherStrip(count: 1, available: 1200)
+
+    /// Whether any listed app has more than one window, so labels need room for a title.
+    var anyTitles: Bool {
+        Set(windows.map(\.pid)).count < windows.count
+    }
+
+    func showsTitle(_ index: Int) -> Bool {
+        SwitcherStrip.showsTitle(owners: windows.map(\.pid), index: index)
+    }
+}
+
+/// Looks like macOS's own ⌘Tab: one row of large icons, the selected one on a
+/// light rounded square, and only its label underneath, in the bottom margin.
+/// The label is the app name, plus the window title when that app has several
+/// windows open; only then does the panel grow to fit the second line.
+struct SwitcherView: View {
+    let model: SwitcherModel
+    let onPick: @MainActor (SwitcherWindow) -> Void
+
+    /// Measured on macOS's own panel: an even, neutral dark grey, 40 at the top
+    /// to 48 at the bottom (of 255), that doesn't take on the colour behind
+    /// it, as Liquid Glass would; the highlight lifts it to about 104.
+    static let highlight = Color.white.opacity(0.29)
+    static let panelTop = Color(red: 40 / 255, green: 40 / 255, blue: 42 / 255)
+    static let panelBottom = Color(red: 48 / 255, green: 49 / 255, blue: 50 / 255)
+    static let highlightRadius: CGFloat = 32
+    static let panelRadius: CGFloat = 56
+    static let titleLine: CGFloat = 16
+
+    var body: some View {
+        let strip = model.strip
+        // A title line under the name gets matching room above the icons.
+        let extra = model.anyTitles ? Self.titleLine : 0
+        let panel = RoundedRectangle(cornerRadius: Self.panelRadius, style: .continuous)
+        VStack(spacing: 0) {
+            HStack(spacing: SwitcherStrip.gap) {
+                ForEach(Array(model.windows.enumerated()), id: \.element.id) { index, window in
+                    icon(window, size: strip.icon)
+                        .padding(SwitcherStrip.inset)
+                        .background(
+                            RoundedRectangle(cornerRadius: Self.highlightRadius * strip.icon / SwitcherStrip.fullIcon, style: .continuous)
+                                .fill(index == model.cursor.index ? Self.highlight : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                        .onTapGesture { onPick(window) }
+                }
+            }
+            .padding(.horizontal, SwitcherStrip.padding)
+            .padding(.top, SwitcherStrip.verticalPadding + extra)
+
+            label(strip: strip)
+                .frame(width: strip.width, height: SwitcherStrip.verticalPadding + extra, alignment: .topLeading)
+        }
+        .frame(width: strip.width)
+        .fixedSize()
+        .background(LinearGradient(colors: [Self.panelTop, Self.panelBottom], startPoint: .top, endPoint: .bottom), in: panel)
+        .overlay(panel.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+        .clipShape(panel)
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// An app icon's picture leaves a clear margin around the artwork (824 of
+    /// 1024 px); macOS's switcher fills its 104 pt with the artwork itself, so
+    /// the picture is drawn that much larger and its margin spills over.
+    static let iconArtwork: CGFloat = 824.0 / 1024.0
+
+    @ViewBuilder
+    private func icon(_ window: SwitcherWindow, size: Double) -> some View {
+        if let icon = window.icon {
+            Image(nsImage: icon).resizable().interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size / Self.iconArtwork, height: size / Self.iconArtwork)
+                .frame(width: size, height: size)
+        } else {
+            Image(systemName: "macwindow").resizable().foregroundStyle(.secondary)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+        }
+    }
+
+    @ViewBuilder
+    private func label(strip: SwitcherStrip) -> some View {
+        let index = model.cursor.index
+        if model.windows.indices.contains(index) {
+            let window = model.windows[index]
+            let showsTitle = model.showsTitle(index)
+            let text = max(
+                Self.textWidth(window.app, .systemFont(ofSize: 11, weight: .semibold)),
+                showsTitle ? Self.textWidth(window.title, .systemFont(ofSize: 10.5)) : 0
+            )
+            let width = min(text, SwitcherStrip.labelWidth, strip.width - 2 * SwitcherStrip.padding)
+            VStack(spacing: 1) {
+                Text(window.app)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.96))
+                if showsTitle {
+                    Text(window.title)
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Color.white.opacity(0.6))
+                }
+            }
+            .lineLimit(1)
+            .truncationMode(.middle)
+            .frame(width: width)
+            // The name's capitals are centred 13 pt under the highlight, as measured.
+            .offset(x: strip.labelCenter(index: index, label: width) - width / 2, y: 6.5)
+        }
+    }
+
+    /// How wide a line of the label is, so it can sit centred under its icon.
+    private static func textWidth(_ text: String, _ font: NSFont) -> Double {
+        ceil((text as NSString).size(withAttributes: [.font: font]).width) + 2
+    }
+}
