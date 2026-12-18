@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-# Keeps its first name, as build.sh explains: permissions are tied to it.
-NAME="Clipt Local Signing"
+# Permissions are tied to this certificate, as build.sh explains: make it once.
+NAME="MacTools Local Signing"
 KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
 
 if security find-identity -v -p codesigning | grep -q "\"$NAME\""; then

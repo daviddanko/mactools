@@ -2,9 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# The certificate keeps its first name: macOS ties the permissions it granted
-# (Screen Recording, the extras) to it, so a renamed one would ask again.
-IDENTITY="Clipt Local Signing"
+# Made once by scripts/make-cert.sh. macOS ties the permissions it granted
+# (Screen Recording, the extras) to this certificate: a new one asks again.
+IDENTITY="MacTools Local Signing"
 APP="build/MacTools.app"
 INSTALLED="$HOME/Applications/MacTools.app"
 
