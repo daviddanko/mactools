@@ -160,5 +160,11 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
         #expect(SwitcherFilter.shows(onScreen: true, inAccessibility: nil, onSomeSpace: nil, appHidden: false))
         #expect(SwitcherFilter.shows(onScreen: false, inAccessibility: false, onSomeSpace: nil, appHidden: false))
         #expect(SwitcherFilter.shows(onScreen: false, inAccessibility: false, onSomeSpace: false, appHidden: true))
+        #expect(SwitcherFilter.shows(onScreen: false, inAccessibility: nil, onSomeSpace: true, appHidden: false))
+        #expect(SwitcherFilter.shows(onScreen: false, inAccessibility: nil, onSomeSpace: nil, appHidden: false))
+    }
+
+    @Test func plexHiddenWindowWithNoAccessibilityAnswerIsLeftOut() {
+        #expect(!SwitcherFilter.shows(onScreen: false, inAccessibility: nil, onSomeSpace: false, appHidden: false))
     }
 }

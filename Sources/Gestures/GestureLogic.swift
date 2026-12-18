@@ -156,11 +156,13 @@ public struct SwitcherStrip: Sendable, Equatable {
 /// but not in the app's Accessibility windows, and when off screen it is on no
 /// Space. A window is shown when Accessibility lists it, when its app is hidden,
 /// or, off screen, when it is on some Space (another Space, or full screen).
-/// `nil` means the answer could not be had; then the window is shown, so a
-/// missing answer never hides a real window.
+/// `nil` means the answer could not be had. Plex in the background often gives
+/// no Accessibility answer, so then the Space decides: a window off screen and
+/// on no Space is left out; with no answer at all the window is shown.
 public enum SwitcherFilter {
     public static func shows(onScreen: Bool, inAccessibility: Bool?, onSomeSpace: Bool?, appHidden: Bool) -> Bool {
-        guard let inAccessibility, !appHidden else { return true }
+        if appHidden { return true }
+        guard let inAccessibility else { return onScreen || onSomeSpace != false }
         if inAccessibility { return true }
         if onScreen { return false }
         return onSomeSpace ?? true
