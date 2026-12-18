@@ -8,6 +8,6 @@ import ToolAPI
         for descriptor in descriptors {
             #expect(!(descriptor.summary ?? "").isEmpty, "\(descriptor.name) has no summary")
         }
-        #expect(BrushTool.descriptor.summary == "Draw freehand. A click leaves a dot.")
+        #expect(BrushTool.descriptor.summary == "Freehand. Click for a dot.")
     }
 }

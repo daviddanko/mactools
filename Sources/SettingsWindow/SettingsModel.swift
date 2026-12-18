@@ -102,20 +102,12 @@ public final class SettingsModel {
         update { $0.launchAtLogin = loginStatus == .enabled }
     }
 
-    public func setBackground(_ background: SelectionBackground) {
-        update { $0.background = background }
-    }
-
     public func setFrost(_ frost: Int) {
         update { $0.frost = frost }
     }
 
     public func setPreviewSeconds(_ seconds: Int) {
         update { $0.previewSeconds = seconds }
-    }
-
-    public func setDim(_ dim: Int) {
-        update { $0.dim = dim }
     }
 
     public func setShowMenuBarIcon(_ shown: Bool) {

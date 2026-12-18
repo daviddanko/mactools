@@ -149,9 +149,7 @@ extension AppDelegate: SettingsHost {
         self.settings = next
         settingsSlot.save(next)
         statusMenu?.isIconVisible = next.showMenuBarIcon
-        if previous.background != next.background { log.notice("Background \(next.background.rawValue, privacy: .public)") }
         if previous.frost != next.frost { log.notice("Frost \(next.frost, privacy: .public)") }
-        if previous.dim != next.dim { log.notice("Dim \(next.dim, privacy: .public)") }
         if previous.previewSeconds != next.previewSeconds { log.notice("Preview \(next.previewSeconds, privacy: .public) s") }
         if previous.showMenuBarIcon != next.showMenuBarIcon { log.notice("Menu bar icon \(next.showMenuBarIcon ? "shown" : "hidden", privacy: .public)") }
         if previous.middleClick != next.middleClick || previous.spaceScroll != next.spaceScroll

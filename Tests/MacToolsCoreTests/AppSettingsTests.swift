@@ -4,16 +4,14 @@ import Testing
 
 @Suite struct AppSettingsTests {
     @Test func appDefaults() {
-        #expect(AppSettings.defaults == AppSettings(shortcut: .defaultCapture, launchAtLogin: false, background: .frosted, frost: 5, dim: 5, previewSeconds: 5))
+        #expect(AppSettings.defaults == AppSettings(shortcut: .defaultCapture, launchAtLogin: false, frost: 5, previewSeconds: 5))
     }
 
     @Test func clampsOutOfRangeValues() {
         var s = AppSettings.defaults
         s.frost = 40
-        s.dim = -3
         s.previewSeconds = 0
         #expect(s.clamped().frost == 10)
-        #expect(s.clamped().dim == 0)
         #expect(s.clamped().previewSeconds == 2)
     }
 
@@ -26,7 +24,7 @@ import Testing
     @Test @MainActor func appSettingsRoundTrip() {
         let store = InMemorySettingsStore()
         var s = AppSettings.defaults
-        s.background = .dimmed
+        s.frost = 8
         s.shortcut = Shortcut(keyCode: 21, modifiers: [.control, .option])
         SettingsSlot.app(store: store).save(s)
         #expect(SettingsSlot.app(store: store).load(AppSettings.self) == s)
@@ -35,14 +33,13 @@ import Testing
     @Test func schemaOneMigratesWithIconShown() throws {
         let v1 = #"{"shortcut":{"keyCode":21,"modifiers":6},"launchAtLogin":true,"background":"dimmed","frost":1,"previewSeconds":3}"#
         let migrated = try #require(AppSettings.migrate(fromVersion: 1, data: Data(v1.utf8)))
-        #expect(migrated == AppSettings(shortcut: Shortcut(keyCode: 21, modifiers: [.control, .option]), launchAtLogin: true, background: .dimmed, frost: 3, dim: 5, previewSeconds: 3, showMenuBarIcon: true))
+        #expect(migrated == AppSettings(shortcut: Shortcut(keyCode: 21, modifiers: [.control, .option]), launchAtLogin: true, frost: 3, previewSeconds: 3, showMenuBarIcon: true))
     }
 
     @Test func schemaTwoMigratesAndDropsTheEscSetting() throws {
         let v2 = #"{"shortcut":{"keyCode":21,"modifiers":6},"launchAtLogin":false,"background":"frosted","frost":4,"previewSeconds":6,"showMenuBarIcon":false,"escapeAction":"copy"}"#
         let migrated = try #require(AppSettings.migrate(fromVersion: 2, data: Data(v2.utf8)))
         #expect(migrated.frost == 10)
-        #expect(migrated.dim == AppSettings.defaultDim)
         #expect(migrated.previewSeconds == 6)
         #expect(!migrated.showMenuBarIcon)
     }
@@ -55,7 +52,7 @@ import Testing
     @Test func settingsFromBeforeTheExtrasLoadWithThemOff() throws {
         let v3 = #"{"shortcut":{"keyCode":21,"modifiers":6},"launchAtLogin":true,"background":"dimmed","frost":7,"dim":3,"previewSeconds":3,"showMenuBarIcon":false}"#
         let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(v3.utf8))
-        #expect(!decoded.showMenuBarIcon && decoded.dim == 3)
+        #expect(!decoded.showMenuBarIcon && decoded.frost == 7)
         #expect(!decoded.middleClick && !decoded.spaceScroll && !decoded.windowSwitcher)
     }
 

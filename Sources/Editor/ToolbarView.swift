@@ -8,6 +8,7 @@ struct ToolbarView: View {
         let model = model
         HStack(spacing: 2) {
             content
+            Spacer(minLength: 0)
         }
         .padding(.leading, 18)
         .padding(.trailing, 14)

@@ -136,7 +136,7 @@ final class CaptureFlow {
             return
         }
         let current = settings().clamped()
-        let overlay = OverlayController(frame: frame, background: current.background, strength: current.background == .dimmed ? current.dim : current.frost) { [weak self] result in
+        let overlay = OverlayController(frame: frame, strength: current.frost) { [weak self] result in
             guard let self else { return }
             switch result {
             case .cancelled:

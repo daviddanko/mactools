@@ -14,6 +14,10 @@ on:
         description: Publish the release (off to only check that it builds)
         type: boolean
         default: true
+      new_build:
+        description: Count the build number up (otherwise the current build is replaced)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,10 +49,11 @@ jobs:
         run: scripts/make-dmg.sh
 
       # One release per MacTools version, tag mactools-v<version>. Every build
-      # replaces its DMG, counts its build number up from 1 and lists all the
-      # changes since the version began (the commit that set MACTOOLS_VERSION).
-      # A new version in MACTOOLS_VERSION starts a new release at build 1. The
-      # DMG keeps one name: .../releases/latest/download/MacTools.dmg.
+      # replaces its DMG and lists all the changes since the version began (the
+      # commit that set MACTOOLS_VERSION). The build number stays as it is: a
+      # push replaces the current build; only a run by hand with new_build counts
+      # it up. A new version in MACTOOLS_VERSION starts a new release at build 1.
+      # The DMG keeps one name: .../releases/latest/download/MacTools.dmg.
       - name: Publish the release
         if: github.event_name == 'push' || inputs.publish
         env:
@@ -61,7 +66,9 @@ jobs:
           existing=$(curl -sS "${auth[@]}" "$api/releases/tags/$tag")
           id=$(jq -r '.id // empty' <<<"$existing")
           if [ -n "$id" ]; then
-            build=$(( $(jq -r '.name' <<<"$existing" | sed -n 's/.*(build \([0-9]*\)).*/\1/p') + 1 ))
+            build=$(jq -r '.name' <<<"$existing" | sed -n 's/.*(build \([0-9]*\)).*/\1/p')
+            build=${build:-1}
+            if [ "${{ inputs.new_build }}" = "true" ]; then build=$((build + 1)); fi
           else
             build=1
           fi

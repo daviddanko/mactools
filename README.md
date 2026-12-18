@@ -64,8 +64,9 @@ To update, run the same line and replace the app.
 
 Each version has one release on the [releases page](../../releases/latest).
 Every push to the `mactools` branch builds MacTools on the owner's Mac (a
-self-hosted GitHub runner) and updates that release as its next build, with
-notes listing everything new in the version. A new version starts a new
+self-hosted GitHub runner) and replaces the release's current build, with
+notes listing everything new in the version. The build number goes up only
+when the workflow is run by hand with "New build". A new version starts a new
 release at build 1.
 
 ## Build from source

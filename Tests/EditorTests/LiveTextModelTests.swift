@@ -130,8 +130,8 @@ final class SelectTextRecorder {
     }
 
     @Test func noTextTipSaysSo() {
-        #expect(ToolbarTip.selectText(.ready(hasText: false)).detail == "No text found in this screenshot.")
-        #expect(ToolbarTip.selectText(.ready(hasText: true)).detail == "Select and copy text in the screenshot. Hold ⌥ to select text for a moment.")
+        #expect(ToolbarTip.selectText(.ready(hasText: false)).detail == "No text found.")
+        #expect(ToolbarTip.selectText(.ready(hasText: true)).detail == "Copy text off the image. Or hold ⌥.")
         #expect(ToolbarTip.selectText(.idle).id == "select-text")
         #expect(ToolbarTip.selectText(.idle).title == "Select Text")
         #expect(ToolbarTip.selectText(.idle).keys == "⌥")

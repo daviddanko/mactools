@@ -8,8 +8,8 @@ struct SettingsView: View {
     /// From macOS 27.3 the extras are allowed under System & App Protection
     /// Override, no longer Accessibility.
     static let accessHelp = ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
-        ? "These need System & App Protection Override: in Privacy & Security open it, click +, add MacTools and let it control your entire Mac. They start on their own once it's allowed."
-        : "These need Accessibility: allow MacTools in Privacy & Security → Accessibility. They start on their own once it's allowed."
+        ? "Allow MacTools in System & App Protection Override."
+        : "Allow MacTools in Accessibility."
 
     /// The header stays put; the rest scrolls when the window is capped to a short screen.
     var body: some View {
@@ -42,7 +42,7 @@ struct SettingsView: View {
                 SettingsRow {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Capture shortcut")
-                        SettingsHelp(text: "Must include ⌘, ⌃ or ⌥. Shortcuts macOS already uses, like ⌘⇧4, never reach MacTools: turn them off in System Settings → Keyboard → Keyboard Shortcuts first.")
+                        SettingsHelp(text: "Needs ⌘, ⌃ or ⌥. Turn off macOS shortcuts it clashes with.")
                     }
                 } trailing: {
                     VStack(alignment: .trailing, spacing: 4) {
@@ -60,7 +60,7 @@ struct SettingsView: View {
                         Text("Launch at login")
                         if model.loginStatus == .requiresApproval {
                             HStack(spacing: 6) {
-                                SettingsHelp(text: "Allow MacTools in System Settings → Login Items.")
+                                SettingsHelp(text: "Allow it in Login Items.")
                                 Button("Open") { model.openLoginItems() }
                                     .controlSize(.small)
                             }
@@ -78,25 +78,9 @@ struct SettingsView: View {
 
             SettingsSection(title: "Selection") {
                 SettingsRow {
-                    Text("Background")
+                    Text("Frost")
                 } trailing: {
-                    Picker("", selection: Binding(get: { model.settings.background }, set: { model.setBackground($0) })) {
-                        Text("Frosted").tag(SelectionBackground.frosted)
-                        Text("Dimmed").tag(SelectionBackground.dimmed)
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(width: 180)
-                }
-                SettingsDivider()
-                SettingsRow {
-                    Text("Intensity")
-                } trailing: {
-                    if model.settings.background == .dimmed {
-                        SettingsSlider(value: model.settings.dim, range: AppSettings.dimRange, suffix: "") { model.setDim($0) }
-                    } else {
-                        SettingsSlider(value: model.settings.frost, range: AppSettings.frostRange, suffix: "") { model.setFrost($0) }
-                    }
+                    SettingsSlider(value: model.settings.frost, range: AppSettings.frostRange, suffix: "") { model.setFrost($0) }
                 }
             }
 
@@ -104,7 +88,7 @@ struct SettingsView: View {
                 SettingsRow {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Shows for")
-                        SettingsHelp(text: "Hover the preview to keep it. It is copied to the clipboard either way.")
+                        SettingsHelp(text: "Hover to keep it. Copied either way.")
                     }
                 } trailing: {
                     SettingsSlider(value: model.settings.previewSeconds, range: AppSettings.previewRange, suffix: " s") { model.setPreviewSeconds($0) }
@@ -112,11 +96,11 @@ struct SettingsView: View {
             }
 
             SettingsSection(title: "Extras") {
-                ExtraToggle(title: "Middle click", help: "Click or tap with three fingers on the trackpad.", isOn: model.settings.middleClick) { model.setMiddleClick($0) }
+                ExtraToggle(title: "Middle click", help: "Three-finger click or tap.", isOn: model.settings.middleClick) { model.setMiddleClick($0) }
                 SettingsDivider()
-                ExtraToggle(title: "⌃ + scroll switches Spaces", help: "One Space left or right per notch, faster when you flick the wheel.", isOn: model.settings.spaceScroll) { model.setSpaceScroll($0) }
+                ExtraToggle(title: "⌃ + scroll switches Spaces", help: "One Space per notch.", isOn: model.settings.spaceScroll) { model.setSpaceScroll($0) }
                 SettingsDivider()
-                ExtraToggle(title: "⌘Tab shows every window", help: "Replaces the app switcher: several windows per app. Hold ⌘, press Tab to move, let go to switch.", isOn: model.settings.windowSwitcher) { model.setWindowSwitcher($0) }
+                ExtraToggle(title: "⌘Tab shows every window", help: "Windows, not apps. Click one to switch.", isOn: model.settings.windowSwitcher) { model.setWindowSwitcher($0) }
                 if model.extrasNeedAccess {
                     SettingsDivider()
                     SettingsRow {
@@ -132,7 +116,7 @@ struct SettingsView: View {
                 SettingsRow {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Show menu bar icon")
-                        SettingsHelp(text: "When it's off, open MacTools again from Applications or Spotlight to bring it back.")
+                        SettingsHelp(text: "Reopen MacTools to get it back.")
                     }
                 } trailing: {
                     Toggle("", isOn: Binding(get: { model.settings.showMenuBarIcon }, set: { model.setShowMenuBarIcon($0) }))

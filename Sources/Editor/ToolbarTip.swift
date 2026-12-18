@@ -11,9 +11,9 @@ struct ToolbarTip: Equatable {
         ToolbarTip(id: "tool.\(descriptor.id.rawValue)", title: descriptor.name, keys: descriptor.key.uppercased(), detail: descriptor.summary)
     }
 
-    static let close = ToolbarTip(id: "close", title: "Close", keys: "⌘W", detail: "Discards your marks. The clipboard keeps the original capture.")
+    static let close = ToolbarTip(id: "close", title: "Close", keys: "⌘W", detail: "Discards marks. Clipboard keeps the capture.")
     static func selectText(_ phase: LiveTextPhase) -> ToolbarTip {
-        let detail = phase == .ready(hasText: false) ? "No text found in this screenshot." : "Select and copy text in the screenshot. Hold ⌥ to select text for a moment."
+        let detail = phase == .ready(hasText: false) ? "No text found." : "Copy text off the image. Or hold ⌥."
         return ToolbarTip(id: "select-text", title: "Select Text", keys: "⌥", detail: detail)
     }
 }

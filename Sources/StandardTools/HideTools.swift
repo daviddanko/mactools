@@ -3,7 +3,7 @@ import CoreGraphics
 import ToolAPI
 
 public struct RedactTool: Tool {
-    public static let descriptor = ToolDescriptor(id: ToolID(rawValue: "redact"), name: "Redact", symbol: "rectangle.inset.filled", key: "x", summary: "Covers an area with solid black. Safe for secrets.")
+    public static let descriptor = ToolDescriptor(id: ToolID(rawValue: "redact"), name: "Redact", symbol: "rectangle.inset.filled", key: "x", summary: "Covers it in solid red.")
 
     public init() {}
 

@@ -23,7 +23,7 @@ public struct Redaction: Annotation, Equatable {
     public func draw(in context: CGContext, source: CGImage) {
         context.saveGState()
         defer { context.restoreGState() }
-        context.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1))
+        context.setFillColor(Style.red.cgColor)
         context.fill(box)
     }
 }

@@ -153,16 +153,6 @@ final class FakeLoginItem: LoginItem {
         #expect(host.applied.count == 1)
         m.setFrost(16)
         #expect(host.applied.count == 1)
-        m.setDim(11)
-        #expect(m.settings.dim == 10)
-    }
-
-    @Test func dimKeepsFrost() {
-        let host = FakeHost()
-        let m = model(host)
-        m.setDim(8)
-        #expect(host.applied.last?.dim == 8)
-        #expect(host.applied.last?.frost == AppSettings.defaults.frost)
     }
 
     @Test func menuBarIconFollowsTheToggle() {

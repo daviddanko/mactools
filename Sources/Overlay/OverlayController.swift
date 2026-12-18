@@ -17,9 +17,9 @@ public final class OverlayController {
     private var finished = false
     private var previousApp: NSRunningApplication?
 
-    public init(frame: Frame, background: SelectionBackground, strength: Int, fadeDuration: TimeInterval = 0.22, onFinish: @escaping @MainActor (OverlayResult) -> Void) {
+    public init(frame: Frame, strength: Int, fadeDuration: TimeInterval = 0.22, onFinish: @escaping @MainActor (OverlayResult) -> Void) {
         let started = Date()
-        let backdropImage = Backdrop.render(frame.image, background: background, strength: strength, pixelsPerPoint: frame.pixelsPerPoint) ?? frame.image
+        let backdropImage = Backdrop.render(frame.image, strength: strength, pixelsPerPoint: frame.pixelsPerPoint) ?? frame.image
         let renderMs = Int(Date().timeIntervalSince(started) * 1000)
         let panel = OverlayPanel(screenFrame: frame.screenFrame)
         let view = OverlayView(
@@ -33,7 +33,7 @@ public final class OverlayController {
         self.view = view
         self.fadeDuration = fadeDuration
         self.onFinish = onFinish
-        log.debug("Backdrop \(background.rawValue, privacy: .public) strength \(strength, privacy: .public) rendered in \(renderMs, privacy: .public) ms")
+        log.debug("Backdrop strength \(strength, privacy: .public) rendered in \(renderMs, privacy: .public) ms")
         view.onSelect = { [weak self] rect in self?.select(rect) }
         view.onCancel = { [weak self] in self?.finish(.cancelled) }
     }
