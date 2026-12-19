@@ -195,8 +195,10 @@ public enum SwitcherFilter {
 /// then easing off, so the page glides there. Turning the wheel the other way
 /// drops what's left. Pure logic, so it can be tested without a mouse.
 public struct ScrollGlide: Sendable {
-    /// One lone notch goes `speed` × this many pixels: 60 at the default 5.
-    public static let pixelsPerSpeed = 12.0
+    /// One lone notch goes `speed` × this many pixels: 85 at the default 5,
+    /// as far as one notch goes with Mac Mouse Fix (4 rows of a list where
+    /// 60 went under 3).
+    public static let pixelsPerSpeed = 17.0
     /// Notches further apart than this are each on their own: no speed-up.
     public static let slowGap = 0.16
     /// Notches this close together go `maxBoost` × as far.

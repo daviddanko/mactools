@@ -227,16 +227,16 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
     }
 
     @Test func speedSetsTheDistanceAndSurvivesStop() {
-        #expect(ScrollGlide().pixelsPerNotch == 60, "the default matches Mac Mouse Fix's Medium")
+        #expect(ScrollGlide().pixelsPerNotch == 85, "the default goes as far as Mac Mouse Fix's")
         var glide = ScrollGlide(speed: 8)
-        #expect(glide.pixelsPerNotch == 96)
+        #expect(glide.pixelsPerNotch == 136)
         glide.add(dx: 0, dy: 1, at: 0)
-        #expect(play(&glide).y == 96)
+        #expect(play(&glide).y == 136)
         glide.stop()
         #expect(glide.speed == 8)
         glide.speed = 2
         glide.add(dx: 0, dy: 1, at: 1)
-        #expect(play(&glide).y == 24)
+        #expect(play(&glide).y == 34)
     }
 
     @Test func speedUpRisesWithNotchesPerSecondToTwice() {

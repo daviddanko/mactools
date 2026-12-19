@@ -67,7 +67,7 @@ or Mouse & Trackpad)
 - **Three-finger middle click** on the trackpad.
 - **⌃ + scroll switches Spaces**, one Space per notch.
 - **Smooth scrolling** for a mouse wheel, modelled on Mac Mouse Fix's
-  default: each notch glides 60 px instead of jumping, up to twice that when
+  default: each notch glides 85 px instead of jumping, up to twice that when
   you spin fast, and goes as far in every app. A speed slider (1–10) sets the
   distance. The trackpad is unchanged.
 - **Reverse scrolling per mouse:** every mouse you connect is listed in
@@ -79,6 +79,7 @@ or Mouse & Trackpad)
 
 **Menu bar and Settings**
 
+- **Settings shows a Dock icon** while it's open, and only then.
 - **The menu bar icon's menu** is just Capture, Settings and Quit. The icon
   can be hidden in Settings → General; open MacTools again from Applications
   or Spotlight to bring Settings back.

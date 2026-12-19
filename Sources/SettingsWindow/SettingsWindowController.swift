@@ -33,6 +33,9 @@ public final class SettingsWindowController {
             center(window, on: screen)
         }
         NSApp.unhide(nil)
+        // A Dock icon while Settings is open, as Mac Mouse Fix has: ⌘Tab
+        // finds it, and clicking the icon brings it back.
+        NSApp.setActivationPolicy(.regular)
         window.level = .floating
         window.orderFrontRegardless()
         window.makeKeyAndOrderFront(nil)
@@ -71,6 +74,7 @@ public final class SettingsWindowController {
         model.windowClosed()
         window.orderOut(nil)
         window.level = .normal
+        NSApp.setActivationPolicy(.accessory)
         if !othersOpen() {
             NSApp.hide(nil)
         }
