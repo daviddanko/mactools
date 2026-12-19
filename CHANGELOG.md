@@ -3,6 +3,23 @@
 Each version's release on GitHub lists every change in it, build by build.
 This file keeps the summary.
 
+## 1.1
+
+Mouse scrolling as Mac Mouse Fix does it, a new Settings window and a
+smaller menu.
+
+- **Smooth scrolling** for a mouse wheel, modelled on Mac Mouse Fix's
+  default: a notch glides 60 px, up to twice that when you spin fast, and
+  goes as far in every app. A speed slider (1–10) sets the distance. The
+  trackpad is left as it is.
+- **Reverse scrolling per mouse:** each mouse is remembered with its own
+  switch. A keyboard that says it's a mouse too can be hidden.
+- **Settings:** a sidebar of pages (General, Capture, Window Switcher, Mouse &
+  Trackpad) in a dark panel, with an orange dot where a permission is missing.
+- **Menu bar menu:** just Capture (with its shortcut), Settings and Quit.
+- **⌘Tab:** every label sits centred under its icon, the first and last too;
+  the glass follows macOS's Liquid Glass slider in Appearance.
+
 ## 1.0
 
 The first version of MacTools.
@@ -15,11 +32,4 @@ The first version of MacTools.
 - **Extras**, off until turned on: a ⌘Tab switcher for every window,
   three-finger middle click, and ⌃ + scroll to switch Spaces. A window in
   the ⌘Tab switcher can be clicked.
-- **Mouse:** smooth scrolling for the wheel, modelled on Mac Mouse Fix and
-  the same in every app, with a speed slider; reverse scrolling set per mouse
-  (each mouse is remembered); the trackpad is left as it is.
-- **Settings:** a sidebar of pages (General, Capture, Window Switcher, Mouse &
-  Trackpad) in a dark panel, with an orange dot where a permission is missing.
-- **Menu bar menu:** just Capture (with its shortcut), Settings and Quit;
-  everything to adjust is in Settings.
 - Works with macOS 27.3's System & App Protection Override.

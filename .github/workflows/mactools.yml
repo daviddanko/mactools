@@ -49,7 +49,8 @@ jobs:
         run: scripts/make-dmg.sh
 
       # One release per MacTools version, tag mactools-v<version>. Every build
-      # replaces its DMG and lists all the changes since the version began (the
+      # replaces its DMG; the notes open with the version's section of
+      # CHANGELOG.md, then list every commit since the version began (the
       # commit that set MACTOOLS_VERSION). The build number stays as it is: a
       # push replaces the current build; only a run by hand with new_build counts
       # it up. A new version in MACTOOLS_VERSION starts a new release at build 1.
@@ -74,10 +75,15 @@ jobs:
           fi
           start=$(git log -1 --format=%H -- MACTOOLS_VERSION)
           url="https://github.com/${{ github.repository }}/releases/latest/download/MacTools.dmg"
+          summary=$(awk -v head="## $version" '$0 == head { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md | sed '/./,$!d')
           {
             echo "MacTools $version, build $build ($(git rev-parse --short HEAD))."
             echo
-            echo "**New in $version:**"
+            if [ -n "$summary" ]; then
+              echo "$summary"
+              echo
+            fi
+            echo "**Commits in $version:**"
             if [ "$start" = "$(git rev-parse HEAD)" ]; then
               echo "- The first build"
             else
