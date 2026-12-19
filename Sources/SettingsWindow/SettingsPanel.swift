@@ -70,9 +70,19 @@ final class SettingsPanel: NSWindow {
             model.record(keyCode: event.keyCode, modifiers: Self.modifiers(event.modifierFlags), isModifierKey: false)
             return true
         }
-        if Self.isCommandOnly(event.modifierFlags), event.charactersIgnoringModifiers?.lowercased() == "w" {
-            onClose?()
-            return true
+        if Self.isCommandOnly(event.modifierFlags) {
+            switch event.charactersIgnoringModifiers?.lowercased() {
+            case "w":
+                onClose?()
+                return true
+            case "q":
+                // While Settings is open MacTools is a Dock app in front, so
+                // ⌘Q quits it, as in any other app.
+                NSApp.terminate(nil)
+                return true
+            default:
+                break
+            }
         }
         return super.performKeyEquivalent(with: event)
     }

@@ -83,7 +83,8 @@ or Mouse & Trackpad)
 
 **Menu bar and Settings**
 
-- **Settings shows a Dock icon** while it's open, and only then.
+- **Settings shows a Dock icon** while it's open, and only then; ⌘Q there
+  quits MacTools.
 - **The menu bar icon's menu** is just Capture, Settings and Quit. The icon
   can be hidden in Settings → General; open MacTools again from Applications
   or Spotlight to bring Settings back.
