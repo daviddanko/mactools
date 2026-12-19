@@ -121,6 +121,7 @@ struct PermissionGuideView: View {
         .foregroundStyle(Color.white.opacity(0.92))
         .frame(width: Self.width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
+        .background(PanelStyle.fill)
         .environment(\.colorScheme, .dark)
     }
 }

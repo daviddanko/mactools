@@ -66,13 +66,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let problem = registerShortcut(settings.shortcut, flow: flow)
         statusMenu = StatusMenu(
-            build: build,
             shortcut: settings.shortcut,
             shortcutProblem: problem,
             iconVisible: settings.showMenuBarIcon,
+            state: { [weak self] in
+                guard let self else { return StatusMenu.State(settings: .defaults, mouse: nil, needsAccess: false) }
+                return StatusMenu.State(
+                    settings: self.settings,
+                    mouse: self.settings.mouseInUse(connected: self.connectedMice),
+                    needsAccess: self.settings.anyExtra && !self.accessibilityAllowed
+                )
+            },
             onCapture: { [weak flow] in flow?.shortcutPressed() },
             onSettings: { [weak self] in self?.showSettings() },
-            onHide: { [weak self] in self?.setMenuBarIconShown(false) }
+            onToggle: { [weak self] in self?.toggle($0) },
+            onOpenAccess: { [weak self] in self?.openAccessibilitySettings() },
+            onHide: { [weak self] in
+                self?.setMenuBarIconShown(false)
+                self?.settingsWindow?.refresh()
+            }
         )
         let settingsWindow = SettingsWindowController(model: SettingsModel(host: self, loginItem: SystemLoginItem(), build: build))
         settingsWindow.othersOpen = { [weak flow, weak self] in (flow?.isEditorOpen ?? false) || (self?.permissionGuide?.isVisible ?? false) }
@@ -120,6 +132,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSettings() {
         settingsWindow?.show()
+    }
+
+    /// An extra switched on or off from the menu bar menu, saved and applied
+    /// as Settings would.
+    private func toggle(_ extra: StatusMenu.Extra) {
+        var next = settings
+        switch extra {
+        case .windowSwitcher: next.windowSwitcher.toggle()
+        case .smoothScroll: next.smoothScroll.toggle()
+        case .spaceScroll: next.spaceScroll.toggle()
+        case .middleClick: next.middleClick.toggle()
+        case .reverseScroll:
+            guard let mouse = settings.mouseInUse(connected: connectedMice),
+                  let i = next.mice.firstIndex(where: { $0.id == mouse.id }) else { return }
+            next.mice[i].reverse.toggle()
+        }
+        apply(next)
+        settingsWindow?.refresh()
     }
 
     private func setMenuBarIconShown(_ shown: Bool) {

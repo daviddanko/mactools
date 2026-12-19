@@ -109,6 +109,8 @@ import Testing
         s.mice[1].reverse = true
         s.mice[0].reverse = false
         #expect(!s.anyExtra, "reverse on a hidden device needs nothing")
+        #expect(s.mouseInUse(connected: ["M", "K"])?.id == "M")
+        #expect(s.mouseInUse(connected: ["K"]) == nil)
         let old = try JSONDecoder().decode(MouseSetting.self, from: Data(#"{"id":"A","name":"A","reverse":true}"#.utf8))
         #expect(!old.hidden && old.reverses)
     }

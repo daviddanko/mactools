@@ -93,9 +93,15 @@ public struct AppSettings: VersionedSettings {
     /// mice plugged in, the newer one's setting counts. A hidden device (a
     /// keyboard that says it's a mouse too) never counts.
     public func reversesScroll(connected: [String]) -> Bool {
+        mouseInUse(connected: connected)?.reverses ?? false
+    }
+
+    /// The mouse whose setting counts now: the newest connected one that
+    /// isn't hidden, or nil.
+    public func mouseInUse(connected: [String]) -> MouseSetting? {
         let hidden = Set(mice.filter(\.hidden).map(\.id))
-        guard let id = connected.last(where: { !hidden.contains($0) }) else { return false }
-        return mice.first { $0.id == id }?.reverses ?? false
+        guard let id = connected.last(where: { !hidden.contains($0) }) else { return nil }
+        return mice.first { $0.id == id }
     }
 
     public static func frost(fromOldScale old: Int) -> Int {

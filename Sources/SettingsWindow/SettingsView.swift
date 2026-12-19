@@ -1,6 +1,14 @@
 import MacToolsCore
 import SwiftUI
 
+/// The panels' own colour over their Liquid Glass: a dark grey that lets only
+/// a hint of what's behind through, as in System Settings, so text stays
+/// easy to read on any wallpaper. The glass shows at the edges.
+enum PanelStyle {
+    static let fill = Color(red: 0.115, green: 0.115, blue: 0.125).opacity(0.88)
+    static let sidebar = Color.black.opacity(0.14)
+}
+
 /// The pages in the sidebar.
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general, capture, switcher, mouse
@@ -29,7 +37,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: Color(white: 0.52)
         case .capture: .blue
-        case .switcher: .purple
+        case .switcher: .teal
         case .mouse: .orange
         }
     }
@@ -68,6 +76,7 @@ struct SettingsView: View {
         .foregroundStyle(Color.white.opacity(0.92))
         .frame(width: SettingsWindowController.width)
         .frame(minHeight: 0, idealHeight: Self.height, maxHeight: .infinity, alignment: .top)
+        .background(PanelStyle.fill)
         .environment(\.colorScheme, .dark)
     }
 
@@ -98,7 +107,7 @@ struct SettingsView: View {
         }
         .frame(width: Self.sidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color.black.opacity(0.18))
+        .background(PanelStyle.sidebar)
     }
 
     /// An orange dot on a page that needs a permission before it works.

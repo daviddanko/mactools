@@ -18,7 +18,7 @@ doesn't do on its own. Needs macOS 26 or later.
 - **Private:** it works offline and saves nothing unless you press ⌘S.
 
 **Extras** (each off until you turn it on in Settings → Window Switcher or
-Mouse & Trackpad)
+Mouse & Trackpad, or from the menu bar icon's menu)
 
 - **⌘Tab shows every window**, not just every app: two VS Code windows are
   two icons. It looks like macOS's own switcher; the app's name shows under

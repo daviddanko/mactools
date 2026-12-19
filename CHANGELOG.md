@@ -19,6 +19,8 @@ The first version of MacTools.
   the same in every app, with a speed slider; reverse scrolling set per mouse
   (each mouse is remembered); the trackpad is left as it is.
 - **Settings:** a sidebar of pages (General, Capture, Window Switcher, Mouse &
-  Trackpad) in a Liquid Glass panel, with an orange dot where a permission
-  is missing.
+  Trackpad) in a dark panel, with an orange dot where a permission is missing.
+- **Menu bar menu:** Capture with its shortcut, every extra to tick on or off
+  (Reverse Scrolling names the mouse in use), a warning when a permission is
+  missing, Settings, Hide Menu Bar Icon and Quit.
 - Works with macOS 27.3's System & App Protection Override.
