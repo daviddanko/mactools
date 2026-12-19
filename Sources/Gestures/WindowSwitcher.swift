@@ -26,6 +26,8 @@ final class WindowSwitcher {
 
     private let model = SwitcherModel()
     private var panel: NSPanel?
+    /// The SwiftUI content inside the glass, measured to size the panel.
+    private var host: NSView?
     private var showTimer: Timer?
     private var open = false
     private var swallowMouseUp = false
@@ -137,7 +139,7 @@ final class WindowSwitcher {
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         guard let screen else { return }
         model.strip = SwitcherStrip(count: model.windows.count, available: screen.visibleFrame.width - 80)
-        let host = panel.contentView
+        let host = self.host
         host?.layoutSubtreeIfNeeded()
         let size = host?.fittingSize ?? CGSize(width: model.strip.width, height: 160)
         panel.setFrame(CGRect(x: screen.frame.midX - size.width / 2, y: screen.frame.midY - size.height / 2, width: size.width, height: size.height), display: true)
@@ -156,10 +158,28 @@ final class WindowSwitcher {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
+        panel.appearance = NSAppearance(named: .darkAqua)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         let host = NSHostingView(rootView: SwitcherView(model: model))
         host.sizingOptions = [.intrinsicContentSize]
-        panel.contentView = host
+        // Liquid Glass, like macOS's own panel: what's behind shows through,
+        // blurred and darkened.
+        let bounds = panel.contentLayoutRect
+        let glass = NSGlassEffectView(frame: bounds)
+        glass.cornerRadius = SwitcherView.panelRadius
+        glass.tintColor = NSColor.black.withAlphaComponent(SwitcherView.glassTint)
+        glass.autoresizingMask = [.width, .height]
+        host.frame = bounds
+        host.autoresizingMask = [.width, .height]
+        glass.contentView = host
+        let shape = NSView(frame: bounds)
+        shape.wantsLayer = true
+        shape.layer?.cornerRadius = SwitcherView.panelRadius
+        shape.layer?.cornerCurve = .continuous
+        shape.layer?.masksToBounds = true
+        shape.addSubview(glass)
+        panel.contentView = shape
+        self.host = host
         return panel
     }
 
@@ -309,12 +329,11 @@ final class SwitcherModel {
 struct SwitcherView: View {
     let model: SwitcherModel
 
-    /// Measured on macOS's own panel: an even, neutral dark grey, 40 at the top
-    /// to 48 at the bottom (of 255), that doesn't take on the colour behind
-    /// it, as Liquid Glass would; the highlight lifts it to about 104.
-    static let highlight = Color.white.opacity(0.29)
-    static let panelTop = Color(red: 40 / 255, green: 40 / 255, blue: 42 / 255)
-    static let panelBottom = Color(red: 48 / 255, green: 49 / 255, blue: 50 / 255)
+    /// The panel is Liquid Glass (set up in `WindowSwitcher.makePanel`), darkened
+    /// with a black tint so it reads like macOS's own: dark, with what's behind
+    /// it showing through blurred.
+    static let glassTint: CGFloat = 0.35
+    static let highlight = Color.white.opacity(0.22)
     static let highlightRadius: CGFloat = 32
     static let panelRadius: CGFloat = 56
     static let titleLine: CGFloat = 16
@@ -343,8 +362,6 @@ struct SwitcherView: View {
         }
         .frame(width: strip.width)
         .fixedSize()
-        .background(LinearGradient(colors: [Self.panelTop, Self.panelBottom], startPoint: .top, endPoint: .bottom), in: panel)
-        .overlay(panel.strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
         .clipShape(panel)
         .environment(\.colorScheme, .dark)
     }
