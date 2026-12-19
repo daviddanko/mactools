@@ -1,3 +1,4 @@
+import AppKit
 import MacToolsCore
 import Observation
 
@@ -16,6 +17,8 @@ public final class SettingsModel {
     public private(set) var screenRecordingAllowed: Bool
     public private(set) var accessibilityAllowed: Bool
     public private(set) var connectedMice: [String]
+    /// The sidebar page shown; it stays as it was when Settings is reopened.
+    var page: SettingsPage = .general
 
     @ObservationIgnored private let host: any SettingsHost
     @ObservationIgnored private let loginItem: any LoginItem
@@ -160,6 +163,12 @@ public final class SettingsModel {
     public func forgetMouse(_ id: String) {
         guard !connectedMice.contains(id) else { return }
         update { $0.mice.removeAll { $0.id == id } }
+    }
+
+    static let appearancePane = URL(string: "x-apple.systempreferences:com.apple.Appearance-Settings.extension")!
+
+    public func openAppearanceSettings() {
+        _ = NSWorkspace.shared.open(Self.appearancePane)
     }
 
     public func openAccessibilitySettings() {

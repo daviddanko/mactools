@@ -41,13 +41,14 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 struct SettingsView: View {
     let model: SettingsModel
     let onClose: @MainActor () -> Void
-    @State private var page: SettingsPage = .general
-    @Environment(\.openURL) private var openURL
+
+    /// The page shown, kept in the model: `@State` is a macro in this SDK, and
+    /// the Command Line Tools that build MacTools have no plugin for it.
+    private var page: SettingsPage { model.page }
 
     static let sidebarWidth: CGFloat = 206
     static let height: CGFloat = 500
     static let headerHeight: CGFloat = 60
-    static let appearancePane = URL(string: "x-apple.systempreferences:com.apple.Appearance-Settings.extension")!
 
     /// From macOS 27.3 the extras are allowed under System & App Protection
     /// Override, no longer Accessibility.
@@ -83,7 +84,7 @@ struct SettingsView: View {
             .frame(height: Self.headerHeight)
 
             ForEach(SettingsPage.allCases) { item in
-                SidebarItem(page: item, selected: item == page, warning: warns(item)) { page = item }
+                SidebarItem(page: item, selected: item == page, warning: warns(item)) { model.page = item }
             }
             .padding(.horizontal, 10)
 
@@ -245,7 +246,7 @@ struct SettingsView: View {
                     SettingsHelp(text: "As clear as the Liquid Glass slider in System Settings → Appearance makes it.")
                 }
             } trailing: {
-                Button("Open Appearance") { openURL(Self.appearancePane) }
+                Button("Open Appearance") { model.openAppearanceSettings() }
                     .controlSize(.small)
             }
         }
