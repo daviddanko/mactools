@@ -46,8 +46,16 @@ struct ClipboardView: View {
         .frame(height: Self.height)
         .font(.system(size: 13))
         .foregroundStyle(Color.primary.opacity(0.92))
-        .background(Self.fill)
+        .background(model.textMode ? Self.solid : Self.fill)
+        .pointerStyle(model.textMode ? .horizontalText : nil)
     }
+
+    /// The fill with nothing showing through, for text mode.
+    static let solid = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.115, green: 0.115, blue: 0.125, alpha: 1)
+            : NSColor(srgbRed: 0.955, green: 0.955, blue: 0.96, alpha: 1)
+    })
 
     private var list: some View {
         VStack(spacing: 0) {
@@ -83,6 +91,12 @@ struct ClipboardView: View {
                     .padding(.leading, -8)
             }
             Spacer(minLength: 0)
+            if model.textMode {
+                Text(model.copied ? "Copied" : "Select text to copy it · ⌥ leaves")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.primary.opacity(0.45))
+                    .lineLimit(1)
+            }
             if !model.pasteAllowed {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 12))
@@ -103,10 +117,9 @@ struct ClipboardView: View {
         return ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(spacing: 2) {
-                    ForEach(Array(model.results.enumerated()), id: \.element.id) { index, item in
+                    ForEach(model.results) { item in
                         ClipRow(
                             item: item,
-                            number: index < 9 ? index + 1 : nil,
                             selected: item.id == model.selectedID,
                             hovered: item.id == model.hoveredID,
                             words: words,
@@ -125,7 +138,6 @@ struct ClipboardView: View {
                             if inside { model.hover(item.id) } else if model.hoveredID == item.id { model.hover(nil) }
                         }
                         .onDrag { thumbnails.dragProvider(for: item) }
-                        .contextMenu { menu(for: item) }
                     }
                 }
                 .padding(6)
@@ -136,37 +148,10 @@ struct ClipboardView: View {
             }
         }
     }
-
-    @ViewBuilder
-    private func menu(for item: ClipItem) -> some View {
-        Button { onAction(item, .paste) } label: { Label("Paste", systemImage: "doc.on.clipboard") }
-        if item.kind == .text {
-            Button { onAction(item, .pastePlain) } label: { Label("Paste as Plain Text", systemImage: "textformat") }
-        }
-        Button { onAction(item, .copy) } label: { Label("Copy", systemImage: "doc.on.doc") }
-        if item.kind == .image, let text = item.imageText, !text.isEmpty {
-            Button { onAction(item, .copyImageText) } label: { Label("Copy Text in Image", systemImage: "text.viewfinder") }
-        }
-        Divider()
-        if item.pinned {
-            Button { onAction(item, .pin(false)) } label: { Label("Unpin", systemImage: "pin.slash") }
-        } else {
-            Button { onAction(item, .pin(true)) } label: { Label("Pin", systemImage: "pin") }
-        }
-        if item.link != nil {
-            Button { onAction(item, .openLink) } label: { Label("Open Link", systemImage: "safari") }
-        }
-        if item.kind == .files {
-            Button { onAction(item, .reveal) } label: { Label("Show in Finder", systemImage: "folder") }
-        }
-        Divider()
-        Button(role: .destructive) { onAction(item, .delete) } label: { Label("Delete", systemImage: "trash") }
-    }
 }
 
 struct ClipRow: View {
     let item: ClipItem
-    let number: Int?
     let selected: Bool
     let hovered: Bool
     let words: [String]
@@ -191,11 +176,6 @@ struct ClipRow: View {
                     .font(.system(size: 10))
                     .foregroundStyle(Color.primary.opacity(0.45))
                     .rotationEffect(.degrees(45))
-            }
-            if let number {
-                Text("⌘\(number)")
-                    .font(.system(size: 11).monospacedDigit())
-                    .foregroundStyle(Color.primary.opacity(selected ? 0.7 : 0.3))
             }
         }
         .padding(.horizontal, 10)

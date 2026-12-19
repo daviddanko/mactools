@@ -28,7 +28,11 @@ doesn't do on its own. Needs macOS 26 or later.
   working on, in Light or Dark Mode as your Mac is. Type to search; ↩
   pastes into the app you were in, ⇧↩ pastes as plain text (or the other
   way round with "Prefer pasting as plain text"), a double-click pastes as
-  plain text, ⌘1–⌘9 paste the first nine, ⌘⌫ deletes an item, Esc closes.
+  plain text, ⌘⌫ deletes a word of the search, Esc closes. Delete an item
+  from its right-click menu. Tap ⌥ to select text in the opened item: the
+  panel goes solid, the pointer becomes an I-beam and letting go of the mouse
+  copies what you selected; tap ⌥ again
+  or press Esc to leave.
 - **Click an item** and the panel widens to show all of it: the image, the
   whole text, the files (Space opens and closes it too). A copied colour
   like `#FF3366` shows as a swatch.
@@ -125,7 +129,7 @@ To update, run the same line and replace the app.
 |---|---|
 | ⇧⌘2 | Capture (changeable in Settings) |
 | ⇧⌘V | Clipboard history (changeable in Settings) |
-| ↩ · ⇧↩ · ⌘1–⌘9 | In the history: paste · paste the other way · paste one of the first nine |
+| ↩ · ⇧↩ · ⌘⌫ | In the history: paste · paste the other way · delete a word of the search |
 | ⌘Tab · ⇧⌘Tab | Next · previous window (extra) |
 | ⌥⌘← · ⌥⌘→ | Snap the window to the left · right half (extra) |
 | ⌘C · ⌘S · ⌘W | Copy and close · Save to Downloads and close · Discard |

@@ -14,6 +14,12 @@ final class ClipboardModel {
     private(set) var previewID: UUID?
     /// The row under the mouse, lit faintly.
     private(set) var hoveredID: UUID?
+    /// Tapping Option: the panel goes solid and the pointer an I-beam, for
+    /// selecting text in the opened item and copying it with ⌘C.
+    private(set) var textMode = false
+    /// Briefly true after text mode copied a selection.
+    private(set) var copied = false
+    @ObservationIgnored private var copiedTask: Task<Void, Never>?
     var preferPlainText = false
     var pasteAllowed = true
 
@@ -42,6 +48,7 @@ final class ClipboardModel {
     /// The panel opens: a new search, the newest item selected.
     func reset() {
         query = ""
+        textMode = false
         refilter(keepSelection: false)
         setPreview(nil)
     }
@@ -54,6 +61,14 @@ final class ClipboardModel {
     func deleteBackward() {
         guard !query.isEmpty else { return }
         query.removeLast()
+        refilter(keepSelection: false)
+    }
+
+    /// ⌘⌫ or ⌥⌫: the last word of the search, and the spaces after it.
+    func deleteWord() {
+        guard !query.isEmpty else { return }
+        while query.last?.isWhitespace == true { query.removeLast() }
+        while let last = query.last, !last.isWhitespace { query.removeLast() }
         refilter(keepSelection: false)
     }
 
@@ -94,13 +109,24 @@ final class ClipboardModel {
         setPreview(previewID == nil ? selected.id : nil)
     }
 
-    func closePreview() {
-        setPreview(nil)
+    /// Opens the selected item too, as that's where the text is.
+    func toggleTextMode() {
+        textMode.toggle()
+        if textMode, previewID == nil, let selected { setPreview(selected.id) }
     }
 
-    /// The nth result (from 0), for ⌘1–⌘9.
-    func result(at index: Int) -> ClipItem? {
-        results.indices.contains(index) ? results[index] : nil
+    func showCopied() {
+        copied = true
+        copiedTask?.cancel()
+        copiedTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled else { return }
+            self?.copied = false
+        }
+    }
+
+    func closePreview() {
+        setPreview(nil)
     }
 
     private func setPreview(_ id: UUID?) {

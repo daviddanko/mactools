@@ -176,9 +176,29 @@ public final class ClipboardController {
         log.info("Clipboard history opened")
     }
 
+    /// In text mode, letting go of the mouse copies what's selected. It
+    /// goes through the responder chain to the selectable text, as ⌘C
+    /// would, and isn't added to the history (it's already in there).
+    private func copySelection() {
+        guard model.textMode else { return }
+        let before = NSPasteboard.general.changeCount
+        NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
+        guard NSPasteboard.general.changeCount != before,
+              NSPasteboard.general.string(forType: .string)?.isEmpty == false else { return }
+        watcher.ignoreCurrentChange()
+        model.showCopied()
+    }
+
+    /// Dragging selects text in text mode instead of moving the panel.
+    private func toggleTextMode() {
+        model.toggleTextMode()
+        panel?.isMovableByWindowBackground = !model.textMode
+    }
+
     private func close() {
         guard let panel, panel.isVisible else { return }
         panel.orderOut(nil)
+        panel.isMovableByWindowBackground = true
         model.closePreview()
     }
 
@@ -208,6 +228,8 @@ public final class ClipboardController {
         panel.contentView = shape
         panel.onKey = { [weak self] key in self?.handle(key) }
         panel.onResign = { [weak self] in self?.close() }
+        panel.onMouseUp = { [weak self] in self?.copySelection() }
+        panel.onRightClick = { [weak self] event in self?.showMenu(for: event) ?? false }
         return panel
     }
 
@@ -217,19 +239,44 @@ public final class ClipboardController {
         case .down: model.move(by: 1)
         case .paste(let alternate):
             if let item = model.selected { paste(item, alternate: alternate) }
-        case .pasteNumber(let n):
-            if let item = model.result(at: n - 1) { paste(item, alternate: false) }
-        case .delete:
-            if let item = model.selected { delete(item) }
         case .backspace: model.deleteBackward()
+        case .deleteWord: model.deleteWord()
         case .escape:
             // An open image doesn't hold Esc back: it closes the whole panel.
-            if model.preview == nil, !model.query.isEmpty { model.clearQuery() } else { close() }
+            if model.textMode { toggleTextMode() } else if model.preview == nil, !model.query.isEmpty { model.clearQuery() } else { close() }
+        case .textMode: toggleTextMode()
         case .close: close()
         case .space:
             if model.query.isEmpty { model.togglePreview() } else { model.type(" ") }
         case .text(let text): model.type(text)
         }
+    }
+
+    /// The menu for the row under the mouse. It's an AppKit menu rather than
+    /// SwiftUI's so Delete can be red: text and icon, highlighted or not.
+    private func showMenu(for event: NSEvent) -> Bool {
+        guard let id = model.hoveredID, let item = model.results.first(where: { $0.id == id }),
+              let view = event.window?.contentView else { return false }
+        model.select(id)
+        let menu = ClipMenu { [weak self] action in self?.perform(action, on: item) }
+        menu.add("Paste", "doc.on.clipboard", .paste)
+        if item.kind == .text { menu.add("Paste as Plain Text", "textformat", .pastePlain) }
+        menu.add("Copy", "doc.on.doc", .copy)
+        if item.kind == .image, let text = item.imageText, !text.isEmpty {
+            menu.add("Copy Text in Image", "text.viewfinder", .copyImageText)
+        }
+        menu.addSeparator()
+        if item.pinned {
+            menu.add("Unpin", "pin.slash", .pin(false))
+        } else {
+            menu.add("Pin", "pin", .pin(true))
+        }
+        if item.link != nil { menu.add("Open Link", "safari", .openLink) }
+        if item.kind == .files { menu.add("Show in Finder", "folder", .reveal) }
+        menu.addSeparator()
+        menu.add("Delete", "trash", .delete, color: .systemRed)
+        menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
+        return true
     }
 
     /// A row's right-click menu, or a double-click (which pastes text as plain text).
@@ -321,5 +368,45 @@ public final class ClipboardController {
         // A little above the middle, as Spotlight sits.
         let y = visible.midY - size.height / 2 + visible.height * 0.08
         panel.setFrameOrigin(CGPoint(x: visible.midX - ClipboardView.listWidth / 2, y: min(y, visible.maxY - size.height - 12)))
+    }
+}
+
+/// A menu whose items each run one `ClipAction`.
+@MainActor
+private final class ClipMenu: NSMenu {
+    private let run: @MainActor (ClipAction) -> Void
+    private var actions: [ClipAction] = []
+
+    init(run: @escaping @MainActor (ClipAction) -> Void) {
+        self.run = run
+        super.init(title: "")
+        autoenablesItems = false
+    }
+
+    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func add(_ title: String, _ symbol: String, _ action: ClipAction, color: NSColor? = nil) {
+        let item = NSMenuItem(title: title, action: #selector(choose(_:)), keyEquivalent: "")
+        item.target = self
+        item.tag = actions.count
+        actions.append(action)
+        var image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        if let color {
+            item.attributedTitle = NSAttributedString(string: title, attributes: [
+                .foregroundColor: color,
+                .font: NSFont.menuFont(ofSize: 0),
+            ])
+            image = image?.withSymbolConfiguration(.init(paletteColors: [color]))
+        }
+        item.image = image
+        addItem(item)
+    }
+
+    func addSeparator() {
+        addItem(.separator())
+    }
+
+    @objc private func choose(_ sender: NSMenuItem) {
+        run(actions[sender.tag])
     }
 }

@@ -186,6 +186,26 @@ func text(_ s: String, at seconds: TimeInterval = 0, app: String? = nil) -> Clip
         #expect(m.results.count == 3)
     }
 
+    @Test func textModeOpensTheSelectedItemAndResetEndsIt() {
+        let m = model(["a", "b"])
+        m.toggleTextMode()
+        #expect(m.textMode)
+        #expect(m.preview?.id == m.selected?.id)
+        m.reset()
+        #expect(!m.textMode)
+    }
+
+    @Test func deleteWordDropsTheLastWord() {
+        let m = model(["apple pie", "banana"])
+        m.type("apple pie  ")
+        m.deleteWord()
+        #expect(m.query == "apple ")
+        m.deleteWord()
+        #expect(m.query == "")
+        m.deleteWord()
+        #expect(m.query == "")
+    }
+
     @Test func clickingOpensAnyItemAndMovingFollows() {
         var h = ClipHistory()
         let image = ClipItem(kind: .image, text: "", imageFile: "x.png", digest: "i", date: Date(timeIntervalSince1970: 1))
@@ -234,9 +254,10 @@ func text(_ s: String, at seconds: TimeInterval = 0, app: String? = nil) -> Clip
         #expect(ClipboardPanel.key(keyCode: 126, flags: [], characters: nil) == .up)
         #expect(ClipboardPanel.key(keyCode: 36, flags: [], characters: "\r") == .paste(alternate: false))
         #expect(ClipboardPanel.key(keyCode: 36, flags: .shift, characters: "\r") == .paste(alternate: true))
-        #expect(ClipboardPanel.key(keyCode: 51, flags: .command, characters: nil) == .delete)
+        #expect(ClipboardPanel.key(keyCode: 51, flags: .command, characters: nil) == .deleteWord)
+        #expect(ClipboardPanel.key(keyCode: 51, flags: .option, characters: nil) == .deleteWord)
         #expect(ClipboardPanel.key(keyCode: 51, flags: [], characters: nil) == .backspace)
-        #expect(ClipboardPanel.key(keyCode: 18, flags: .command, characters: "1") == .pasteNumber(1))
+        #expect(ClipboardPanel.key(keyCode: 18, flags: .command, characters: "1") == nil)
         #expect(ClipboardPanel.key(keyCode: 13, flags: .command, characters: "w") == .close)
         #expect(ClipboardPanel.key(keyCode: 0, flags: [], characters: "a") == .text("a"))
         #expect(ClipboardPanel.key(keyCode: 0, flags: .shift, characters: "A") == .text("A"))

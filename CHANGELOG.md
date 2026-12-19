@@ -27,6 +27,11 @@ Window snapping, as on Windows.
   ⌘Q there quits MacTools. Closing Settings takes the icon away again.
 - **A new look for the icon:** the same three blades, now flat, on a
   graphite tile: one blue, one white and one pink.
+- **Clipboard history:** ⌘⌫ (or ⌥⌫) deletes a word of the search; items
+  are deleted only from the right-click menu, where Delete is red. The
+  ⌘1–⌘9 shortcuts are gone. **Tap ⌥** to select text in the opened item:
+  the panel goes solid, the pointer becomes an I-beam, and letting go of
+  the mouse copies the selection.
 
 ## 1.2
 
