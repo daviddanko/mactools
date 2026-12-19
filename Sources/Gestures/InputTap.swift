@@ -70,7 +70,10 @@ public final class InputTap {
         let before = features
         features = next
         if next.middleClick { TouchMonitor.shared.start() } else { TouchMonitor.shared.stop() }
-        if !next.windowSwitcher { switcher.cancel() }
+        if next.windowSwitcher { WindowHistory.shared.start() } else {
+            switcher.cancel()
+            WindowHistory.shared.stop()
+        }
         snapper.keys = next.snapKeys
         snapper.assistOn = next.snapAssist
         if !next.snapHalves { snapper.cancel() }

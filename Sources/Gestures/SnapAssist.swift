@@ -5,8 +5,9 @@ import SwiftUI
 
 /// After a snap, the other half of the screen shows the other windows on it,
 /// as pictures, as Windows' Snap Assist does: click one (or pick it with the
-/// arrows and Return) and it fills that half. Esc, a click anywhere else or
-/// another snap closes it. The panel takes the keys without making MacTools
+/// arrows and Return) and it fills that half. Esc cancels the snap: the
+/// panel closes and the snapped window goes back where it was. A click
+/// anywhere else or another snap only closes it. The panel takes the keys without making MacTools
 /// the active app, as the clipboard history does.
 @MainActor
 final class SnapAssist {
@@ -21,11 +22,13 @@ final class SnapAssist {
     private let model = SnapAssistModel()
     private var panel: SnapAssistPanel?
     private var onPick: ((SwitcherWindow) -> Void)?
+    private var onCancel: (() -> Void)?
     private var thumbnails: Task<Void, Never>?
 
-    func offer(_ windows: [SwitcherWindow], in rect: CGRect, onPick: @escaping (SwitcherWindow) -> Void) {
+    func offer(_ windows: [SwitcherWindow], in rect: CGRect, onPick: @escaping (SwitcherWindow) -> Void, onCancel: @escaping () -> Void) {
         let frame = rect.insetBy(dx: 10, dy: 10)
         self.onPick = onPick
+        self.onCancel = onCancel
         model.windows = windows
         model.thumbnails = [:]
         model.selected = 0
@@ -41,6 +44,7 @@ final class SnapAssist {
         thumbnails?.cancel()
         thumbnails = nil
         onPick = nil
+        onCancel = nil
         guard let panel, panel.isVisible else { return }
         panel.orderOut(nil)
     }
@@ -77,7 +81,10 @@ final class SnapAssist {
         case 126: if model.selected - columns >= 0 { model.selected -= columns }
         case 125: if model.selected + columns < count { model.selected += columns }
         case 36, 76: pick(model.selected)
-        case 53: close()
+        case 53:
+            let onCancel = onCancel
+            close()
+            onCancel?()
         default: return false
         }
         return true

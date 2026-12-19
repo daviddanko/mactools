@@ -12,7 +12,11 @@ Window snapping, as on Windows.
   again moves it to the next screen.
 - **The other half suggests a window:** the other windows on that screen
   show there as pictures; click one, or pick it with the arrows and ↩, and
-  it fills the half.
+  it fills the half. **Esc** cancels: the snapped window goes back to its
+  old size and place.
+- **⌘Tab goes by the windows you used last**, as on macOS and Windows: a
+  quick ⌘Tab takes you to the window you were in before, and another brings
+  you back, also across screens and Spaces.
 - **Settings → Windows** (was Window Switcher) has the switch, the keys
   (⌥⌘, ⌃⌥ or ⌃⌘) and the suggestions. Off until you turn it on.
 - **Mouse wheel scrolling uses Mac Mouse Fix's real default numbers**, read
@@ -20,6 +24,8 @@ Window snapping, as on Windows.
   from 60; quick notches up to twice that, timed as it does; and flicks in a
   row speed up further, as its fast scroll does.
 - **Settings has a Dock icon** while it's open, as Mac Mouse Fix does.
+- **A new colour for the icon:** the same three blades on a midnight tile,
+  one blue, one white and one amber.
 
 ## 1.2
 

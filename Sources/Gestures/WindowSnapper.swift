@@ -6,7 +6,7 @@ import MacToolsCore
 /// front window takes the left or right half of its screen; the other arrow
 /// puts it back as it was; the same arrow again carries it to the next
 /// screen. After a snap the other half offers the other windows on that
-/// screen to fill it (`SnapAssist`). Windows are moved through Accessibility.
+/// screen to fill it (`SnapAssist`); Esc there undoes the snap. Windows are moved through Accessibility.
 @MainActor
 final class WindowSnapper {
     var keys: SnapKeys = .commandOption
@@ -66,21 +66,35 @@ final class WindowSnapper {
             if let id {
                 remembered[id] = original.map { (original: $0, snapped: actual) }
                 log.info("Snapped window \(id) to the \(to == .left ? "left" : "right", privacy: .public) half of screen \(screenIndex)")
-                if assistOn { offer(to.other, on: screen, excluding: id) }
+                if assistOn {
+                    offer(to.other, on: screen, excluding: id) { [weak self] in
+                        self?.undo(window, id: id, pid: pid, to: original ?? frame, snapped: actual)
+                    }
+                }
             }
         }
     }
 
     /// Shows the other windows on the screen in its other half, unless a
     /// window fills that half already.
-    private func offer(_ side: SnapSide, on screen: SnapScreen, excluding id: CGWindowID) {
+    private func offer(_ side: SnapSide, on screen: SnapScreen, excluding id: CGWindowID, onCancel: @escaping () -> Void) {
         let half = SnapLogic.half(side, of: screen.visible)
         let (windows, taken) = Self.windows(on: screen, excluding: id, filling: half)
         guard !taken, !windows.isEmpty else { return }
         let cocoa = screen.cocoa(half)
-        assist.offer(windows, in: cocoa) { [weak self] window in
+        assist.offer(windows, in: cocoa, onPick: { [weak self] window in
             self?.fill(half, with: window)
-        }
+        }, onCancel: onCancel)
+    }
+
+    /// Esc in Snap Assist: the window goes back to where it was before the
+    /// snap (or before the snaps that carried it here), unless it has been
+    /// moved since.
+    private func undo(_ window: AXUIElement, id: CGWindowID, pid: pid_t, to frame: CGRect, snapped: CGRect) {
+        guard let now = AXWindows.frame(of: window), SnapLogic.close(now, snapped) else { return }
+        AXWindows.setFrame(window, frame, pid: pid)
+        remembered[id] = nil
+        log.info("Snap of window \(id) cancelled")
     }
 
     private func fill(_ half: CGRect, with window: SwitcherWindow) {

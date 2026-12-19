@@ -87,6 +87,23 @@ public struct SpaceScrollGate: Sendable {
     }
 }
 
+/// The window switcher's order: windows used recently first, newest first,
+/// then the rest in the order given (front to back on screen).
+public enum SwitcherOrder {
+    public static func mostRecentFirst<T>(_ items: [T], recent: [UInt32], id: (T) -> UInt32) -> [T] {
+        var rank: [UInt32: Int] = [:]
+        for (i, r) in recent.enumerated() where rank[r] == nil { rank[r] = i }
+        return items.enumerated().sorted { a, b in
+            switch (rank[id(a.element)], rank[id(b.element)]) {
+            case let (x?, y?): x < y
+            case (.some, nil): true
+            case (nil, .some): false
+            case (nil, nil): a.offset < b.offset
+            }
+        }.map(\.element)
+    }
+}
+
 /// Moves a selection through the window switcher's list, wrapping around.
 public struct SwitcherCursor: Sendable, Equatable {
     public private(set) var index: Int

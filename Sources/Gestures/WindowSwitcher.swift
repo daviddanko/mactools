@@ -17,9 +17,10 @@ struct SwitcherWindow: Identifiable, Equatable {
 /// ⌘Tab: every window, not just every app, in place of macOS's app switcher, as
 /// in AltTab. Hold ⌘ and press Tab to go forward (⇧ to go back, ← → work too),
 /// let go of ⌘ to switch, Esc to cancel, or click a window; the mouse moving
-/// over an icon selects it. A quick ⌘Tab
-/// switches to the previous window without showing anything; the panel only
-/// appears when ⌘ is held. The tap swallows the Tab, so the Dock never sees it.
+/// over an icon selects it. Windows are in the order they were used
+/// (`WindowHistory`), so a quick ⌘Tab switches to the previous window, and
+/// another goes back, without showing anything; the panel only appears when ⌘
+/// is held. The tap swallows the Tab, so the Dock never sees it.
 @MainActor
 final class WindowSwitcher {
     static let showDelay: TimeInterval = 0.12
@@ -42,7 +43,8 @@ final class WindowSwitcher {
         let key = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
         if !open {
             guard key == KeyCode.tab, flags.subtracting(.maskShift) == .maskCommand else { return false }
-            let windows = Self.listWindows()
+            WindowHistory.shared.noteFront()
+            let windows = SwitcherOrder.mostRecentFirst(Self.listWindows(), recent: WindowHistory.shared.recent, id: \.id)
             guard !windows.isEmpty else { return false }
             model.windows = windows
             model.cursor = SwitcherCursor(count: windows.count)
@@ -259,6 +261,7 @@ final class WindowSwitcher {
     /// Brings one window forward: un-minimise and raise it through
     /// Accessibility, then make its app frontmost.
     static func focus(_ window: SwitcherWindow) {
+        WindowHistory.shared.touch(window.id)
         let app = AXUIElementCreateApplication(window.pid)
         var value: CFTypeRef?
         if AXUIElementCopyAttributeValue(app, "AXWindows" as CFString, &value) == .success, let windows = value as? [AXUIElement] {

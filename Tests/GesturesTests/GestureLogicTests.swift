@@ -79,6 +79,19 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
     }
 }
 
+@Suite struct SwitcherOrderTests {
+    @Test func recentWindowsComeFirstNewestFirst() {
+        // On screen front to back: 5, 7, 9, 3. Used last: 9, then 3.
+        let ordered = SwitcherOrder.mostRecentFirst([5, 7, 9, 3] as [UInt32], recent: [9, 3], id: { $0 })
+        #expect(ordered == [9, 3, 5, 7])
+    }
+
+    @Test func historyOfClosedWindowsIsIgnored() {
+        let ordered = SwitcherOrder.mostRecentFirst([1, 2] as [UInt32], recent: [8, 2, 8], id: { $0 })
+        #expect(ordered == [2, 1])
+    }
+}
+
 @Suite struct SwitcherCursorTests {
     @Test func startsOnThePreviousWindowAndWraps() {
         var c = SwitcherCursor(count: 3)

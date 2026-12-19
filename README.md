@@ -51,7 +51,8 @@ or Mouse & Trackpad)
   that half of the screen; the other arrow puts the window back as it was,
   the same arrow again moves it to the next screen. The empty half then
   shows the other windows on that screen: click one (or pick it with the
-  arrows and ↩) to fill it, Esc to leave it. The keys can be ⌃⌥ or ⌃⌘
+  arrows and ↩) to fill it, or press Esc to cancel the snap: the window goes
+  back to its old size and place. The keys can be ⌃⌥ or ⌃⌘
   instead, in Settings → Windows (⌥⌘ ← → also switches tabs in some apps;
   with snapping on, it snaps).
 
@@ -61,7 +62,9 @@ or Mouse & Trackpad)
 - **⌘Tab shows every window**, not just every app: two VS Code windows are
   two icons. It looks like macOS's own switcher; the app's name shows under
   the selected icon, plus the window title when that app has several windows.
-  A quick ⌘Tab jumps back to the previous window without showing the panel.
+  Windows are in the order you last used them, as on macOS and Windows: a
+  quick ⌘Tab jumps back to the previous window without showing the panel,
+  and another quick ⌘Tab brings you back.
   The glass is as clear as the Liquid Glass slider in System Settings →
   Appearance makes it.
 - **Three-finger middle click** on the trackpad.
