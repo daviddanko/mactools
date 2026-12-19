@@ -19,6 +19,12 @@ public struct AppSettings: VersionedSettings {
     public var smoothScroll: Bool
     /// ⌘X then ⌘V moves files in Finder.
     public var finderCut: Bool
+    /// A shortcut with ← or → snaps the front window to that half of its screen.
+    public var snapHalves: Bool
+    /// After a snap, the other half offers the other windows to fill it.
+    public var snapAssist: Bool
+    /// The modifiers held with ← and → to snap.
+    public var snapKeys: SnapKeys
     /// How far one wheel notch glides with smooth scrolling, 1–10.
     public var scrollSpeed: Int
     /// Every mouse MacTools has seen, with its own scroll direction.
@@ -37,6 +43,9 @@ public struct AppSettings: VersionedSettings {
         windowSwitcher: Bool = false,
         smoothScroll: Bool = false,
         finderCut: Bool = false,
+        snapHalves: Bool = false,
+        snapAssist: Bool = true,
+        snapKeys: SnapKeys = .commandOption,
         scrollSpeed: Int = 5,
         mice: [MouseSetting] = [],
         clipboard: ClipboardSettings = .defaults
@@ -51,6 +60,9 @@ public struct AppSettings: VersionedSettings {
         self.windowSwitcher = windowSwitcher
         self.smoothScroll = smoothScroll
         self.finderCut = finderCut
+        self.snapHalves = snapHalves
+        self.snapAssist = snapAssist
+        self.snapKeys = snapKeys
         self.scrollSpeed = scrollSpeed
         self.mice = mice
         self.clipboard = clipboard
@@ -58,7 +70,7 @@ public struct AppSettings: VersionedSettings {
 
     private enum CodingKeys: String, CodingKey {
         case shortcut, launchAtLogin, frost, previewSeconds, showMenuBarIcon
-        case middleClick, spaceScroll, windowSwitcher, smoothScroll, finderCut, mice, clipboard
+        case middleClick, spaceScroll, windowSwitcher, smoothScroll, finderCut, snapHalves, snapAssist, snapKeys, mice, clipboard
         /// Saved under a new name: the first build's `scrollSpeed` was on a
         /// coarser scale (20 px a step, now 12), so it starts again at 5.
         case scrollSpeed = "wheelSpeed"
@@ -79,6 +91,9 @@ public struct AppSettings: VersionedSettings {
             windowSwitcher: try c.decodeIfPresent(Bool.self, forKey: .windowSwitcher) ?? false,
             smoothScroll: try c.decodeIfPresent(Bool.self, forKey: .smoothScroll) ?? false,
             finderCut: try c.decodeIfPresent(Bool.self, forKey: .finderCut) ?? false,
+            snapHalves: try c.decodeIfPresent(Bool.self, forKey: .snapHalves) ?? false,
+            snapAssist: try c.decodeIfPresent(Bool.self, forKey: .snapAssist) ?? true,
+            snapKeys: (try? c.decodeIfPresent(SnapKeys.self, forKey: .snapKeys)) ?? .commandOption,
             scrollSpeed: try c.decodeIfPresent(Int.self, forKey: .scrollSpeed) ?? 5,
             mice: try c.decodeIfPresent([MouseSetting].self, forKey: .mice) ?? [],
             clipboard: try c.decodeIfPresent(ClipboardSettings.self, forKey: .clipboard) ?? .defaults
@@ -87,7 +102,7 @@ public struct AppSettings: VersionedSettings {
 
     /// Any extra on, which all need Accessibility.
     public var anyExtra: Bool {
-        middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || mice.contains(where: \.reverses)
+        middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || snapHalves || mice.contains(where: \.reverses)
     }
 
     /// Adds the connected mice not seen before, scrolling as macOS has it.
@@ -136,6 +151,20 @@ public struct AppSettings: VersionedSettings {
         copy.scrollSpeed = min(max(scrollSpeed, Self.scrollSpeedRange.lowerBound), Self.scrollSpeedRange.upperBound)
         copy.clipboard = clipboard.clamped()
         return copy
+    }
+}
+
+/// The modifiers held with ← or → to snap a window to a half.
+public enum SnapKeys: String, Codable, Sendable, CaseIterable {
+    case commandOption, controlOption, controlCommand
+
+    /// "⌘⌥", for Settings.
+    public var symbols: String {
+        switch self {
+        case .commandOption: "⌥⌘"
+        case .controlOption: "⌃⌥"
+        case .controlCommand: "⌃⌘"
+        }
     }
 }
 

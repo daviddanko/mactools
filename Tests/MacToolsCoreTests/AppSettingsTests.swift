@@ -134,6 +134,17 @@ import Testing
         #expect(back.finderCut)
     }
 
+    @Test func snappingIsOffByDefaultWithSuggestionsAndOptionCommand() throws {
+        let d = AppSettings.defaults
+        #expect(!d.snapHalves && d.snapAssist && d.snapKeys == .commandOption)
+        var s = d
+        s.snapHalves = true
+        s.snapKeys = .controlOption
+        #expect(s.anyExtra)
+        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
+        #expect(back.snapHalves && back.snapKeys == .controlOption)
+    }
+
     @Test func scrollSpeedDefaultsToFiveAndIsClamped() throws {
         #expect(AppSettings.defaults.scrollSpeed == 5)
         var s = AppSettings.defaults

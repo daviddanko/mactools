@@ -34,7 +34,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .general: "General"
         case .capture: "Capture"
         case .clipboard: "Clipboard"
-        case .switcher: "Window Switcher"
+        case .switcher: "Windows"
         case .mouse: "Mouse & Trackpad"
         }
     }
@@ -131,7 +131,7 @@ struct SettingsView: View {
         case .general: return !model.screenRecordingAllowed || model.extrasNeedAccess || model.clipboardNeedsAccess
         case .capture: return false
         case .clipboard: return model.clipboardNeedsAccess
-        case .switcher: return model.extrasNeedAccess && s.windowSwitcher
+        case .switcher: return model.extrasNeedAccess && (s.windowSwitcher || s.snapHalves)
         case .mouse: return model.extrasNeedAccess && (s.middleClick || s.spaceScroll || s.smoothScroll || s.mice.contains(where: \.reverses))
         }
     }
@@ -332,7 +332,7 @@ struct SettingsView: View {
         if warns(.switcher) {
             AccessBanner { model.openAccessibilitySettings() }
         }
-        SettingsSection {
+        SettingsSection(title: "Switcher") {
             ExtraToggle(title: "⌘Tab shows every window", help: "Windows, not apps. Click one, or let go of ⌘, to switch.", isOn: model.settings.windowSwitcher) { model.setWindowSwitcher($0) }
         }
 
@@ -345,6 +345,31 @@ struct SettingsView: View {
             } trailing: {
                 Button("Open Appearance") { model.openAppearanceSettings() }
                     .controlSize(.small)
+            }
+        }
+
+        let keys = model.settings.snapKeys.symbols
+        SettingsSection(title: "Snapping", footer: model.settings.snapHalves ? "\(keys)← or \(keys)→ fills that half of the screen; the other arrow puts the window back as it was, the same arrow again moves it to the next screen." : nil) {
+            ExtraToggle(title: "Snap windows to halves", help: "As ⊞← and ⊞→ on Windows.", isOn: model.settings.snapHalves) { model.setSnapHalves($0) }
+            if model.settings.snapHalves {
+                SettingsDivider()
+                SettingsRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Shortcut")
+                        SettingsHelp(text: "Held with ← or →. ⌥⌘ takes it from apps that switch tabs with it.")
+                    }
+                } trailing: {
+                    Picker("", selection: Binding(get: { model.settings.snapKeys }, set: { model.setSnapKeys($0) })) {
+                        ForEach(SnapKeys.allCases, id: \.self) { keys in
+                            Text("\(keys.symbols) ← →").tag(keys)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .fixedSize()
+                }
+                SettingsDivider()
+                ExtraToggle(title: "Suggest a window for the other half", help: "The other windows on the screen show in the empty half; click one to fill it.", isOn: model.settings.snapAssist) { model.setSnapAssist($0) }
             }
         }
     }

@@ -44,8 +44,16 @@ doesn't do on its own. Needs macOS 26 or later.
   password manager marks as private aren't kept. "Update history after
   action" moves an item back to the top when you paste it.
 
-**Extras** (each off until you turn it on in Settings → General, Window
-Switcher or Mouse & Trackpad)
+**Extras** (each off until you turn it on in Settings → General, Windows
+or Mouse & Trackpad)
+
+- **Snap windows to halves**, as ⊞← and ⊞→ on Windows: ⌥⌘← or ⌥⌘→ fills
+  that half of the screen; the other arrow puts the window back as it was,
+  the same arrow again moves it to the next screen. The empty half then
+  shows the other windows on that screen: click one (or pick it with the
+  arrows and ↩) to fill it, Esc to leave it. The keys can be ⌃⌥ or ⌃⌘
+  instead, in Settings → Windows (⌥⌘ ← → also switches tabs in some apps;
+  with snapping on, it snaps).
 
 - **Cut and paste files in Finder:** ⌘X a file, then ⌘V in another folder
   moves it, as on Windows. ⌘X while renaming still cuts text.
@@ -76,7 +84,8 @@ Switcher or Mouse & Trackpad)
   or Spotlight to bring Settings back.
 - **Settings** has five pages in a sidebar: General (launch at login, the
   menu bar icon, cutting files in Finder, permissions), Capture (shortcut, frost, preview time),
-  Clipboard (shortcut, pasting, how long to keep), Window Switcher, and Mouse & Trackpad (scrolling, speed, the mice,
+  Clipboard (shortcut, pasting, how long to keep), Windows (the switcher and
+  snapping), and Mouse & Trackpad (scrolling, speed, the mice,
   middle click). A page with a missing permission has an orange dot.
 
 ## Install
@@ -112,6 +121,7 @@ To update, run the same line and replace the app.
 | ⇧⌘V | Clipboard history (changeable in Settings) |
 | ↩ · ⇧↩ · ⌘1–⌘9 | In the history: paste · paste the other way · paste one of the first nine |
 | ⌘Tab · ⇧⌘Tab | Next · previous window (extra) |
+| ⌥⌘← · ⌥⌘→ | Snap the window to the left · right half (extra) |
 | ⌘C · ⌘S · ⌘W | Copy and close · Save to Downloads and close · Discard |
 | ⌥ (hold) | While capturing: copy the area's text · In the editor: select text |
 | ⌘Z | Undo |

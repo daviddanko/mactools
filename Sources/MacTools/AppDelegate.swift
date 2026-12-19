@@ -320,6 +320,9 @@ extension AppDelegate: SettingsHost {
             windowSwitcher: s.windowSwitcher,
             smoothScroll: s.smoothScroll,
             finderCut: s.finderCut,
+            snapHalves: s.snapHalves,
+            snapAssist: s.snapAssist,
+            snapKeys: s.snapKeys,
             reverseWheel: s.reversesScroll(connected: connectedMice),
             scrollSpeed: s.scrollSpeed
         )

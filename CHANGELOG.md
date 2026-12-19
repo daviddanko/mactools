@@ -3,6 +3,19 @@
 Each version's release on GitHub lists every change in it, build by build.
 This file keeps the summary.
 
+## 1.3
+
+Window snapping, as on Windows.
+
+- **⌥⌘← and ⌥⌘→** fill the left or right half of the screen with the
+  window in front. The other arrow puts it back as it was; the same arrow
+  again moves it to the next screen.
+- **The other half suggests a window:** the other windows on that screen
+  show there as pictures; click one, or pick it with the arrows and ↩, and
+  it fills the half.
+- **Settings → Windows** (was Window Switcher) has the switch, the keys
+  (⌥⌘, ⌃⌥ or ⌃⌘) and the suggestions. Off until you turn it on.
+
 ## 1.2
 
 A clipboard history, and text from anywhere on screen.

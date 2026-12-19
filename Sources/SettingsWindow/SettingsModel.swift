@@ -207,6 +207,18 @@ public final class SettingsModel {
         update { $0.mice.removeAll { $0.id == id } }
     }
 
+    public func setSnapHalves(_ on: Bool) {
+        update { $0.snapHalves = on }
+    }
+
+    public func setSnapAssist(_ on: Bool) {
+        update { $0.snapAssist = on }
+    }
+
+    public func setSnapKeys(_ keys: SnapKeys) {
+        update { $0.snapKeys = keys }
+    }
+
     public func setFinderCut(_ on: Bool) {
         update { $0.finderCut = on }
     }
