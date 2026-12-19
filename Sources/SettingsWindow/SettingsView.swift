@@ -107,6 +107,7 @@ struct SettingsView: View {
         }
         .frame(width: Self.sidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
+        .dragsWindow()
         .background(PanelStyle.sidebar)
     }
 
@@ -128,7 +129,9 @@ struct SettingsView: View {
             Text(page.title)
                 .font(.system(size: 20, weight: .bold))
                 .padding(.horizontal, 26)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: Self.headerHeight)
+                .dragsWindow()
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 20) {
@@ -401,18 +404,36 @@ struct AccessBanner: View {
 }
 
 struct CloseButton: View {
+    /// The macOS window close button's red.
+    static let red = Color(.sRGB, red: 0xFF / 255, green: 0x5F / 255, blue: 0x57 / 255, opacity: 1)
+
     let action: @MainActor () -> Void
 
     var body: some View {
         Button(action: action) {
             CloseMark()
-                .stroke(Color(white: 0.12).opacity(0.9), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                .stroke(Color.black.opacity(0.6), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
                 .frame(width: 8, height: 8)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(Color(white: 0.92).opacity(0.85)))
+                .background(Circle().fill(Self.red))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+extension View {
+    /// Lets this view's empty space drag the window, also on the click that
+    /// brings an inactive window forward. Controls on top keep their clicks.
+    /// A borderless panel's own background drag misses the page's scroll
+    /// view and anything SwiftUI draws, so the window seemed stuck at times.
+    func dragsWindow() -> some View {
+        background(
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(WindowDragGesture())
+                .allowsWindowActivationEvents(true)
+        )
     }
 }
 

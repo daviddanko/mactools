@@ -53,7 +53,7 @@ public final class EditorController {
         let glass = NSGlassEffectView(frame: CGRect(origin: .zero, size: size))
         glass.cornerRadius = 28
         let content = NSView(frame: glass.bounds)
-        let toolbar = NSHostingView(rootView: ToolbarView(model: model))
+        let toolbar = ToolbarHostingView(rootView: ToolbarView(model: model))
         toolbar.frame = CGRect(x: 0, y: size.height - EditorGeometry.toolbarHeight, width: size.width, height: EditorGeometry.toolbarHeight)
         toolbar.sizingOptions = []
         content.addSubview(toolbar)

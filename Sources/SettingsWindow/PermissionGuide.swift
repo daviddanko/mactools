@@ -94,6 +94,7 @@ struct PermissionGuideView: View {
             }
             .padding(.horizontal, 18)
             .frame(height: 60)
+            .dragsWindow()
 
             SettingsHelp(text: "MacTools needs it to see the screen when you capture. It records nothing in the background and sends nothing anywhere.")
                 .padding(.horizontal, 22)

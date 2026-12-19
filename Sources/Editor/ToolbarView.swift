@@ -1,5 +1,12 @@
+import AppKit
 import SwiftUI
 import ToolAPI
+
+/// Takes the click that brings an inactive editor forward, so a drag on the
+/// toolbar moves the window on the first try instead of only focusing it.
+final class ToolbarHostingView: NSHostingView<ToolbarView> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
 
 struct ToolbarView: View {
     let model: EditorModel
@@ -25,7 +32,11 @@ struct ToolbarView: View {
                 .allowsHitTesting(false)
         }
         .environment(\.colorScheme, .dark)
+        .allowsWindowActivationEvents(true)
     }
+
+    /// The macOS window close button's red.
+    static let closeRed = Color(.sRGB, red: 0xFF / 255, green: 0x5F / 255, blue: 0x57 / 255, opacity: 1)
 
     private var closeButton: some View {
         let model = model
@@ -34,9 +45,9 @@ struct ToolbarView: View {
         } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(Color.white.opacity(0.8))
+                .foregroundStyle(Color.black.opacity(0.6))
                 .frame(width: 16, height: 16)
-                .background(Circle().fill(Color.white.opacity(model.hovered == ToolbarTip.close.id ? 0.36 : 0.22)))
+                .background(Circle().fill(Self.closeRed).brightness(model.hovered == ToolbarTip.close.id ? 0.08 : 0))
                 .frame(width: 26, height: 26)
                 .contentShape(Rectangle())
         }

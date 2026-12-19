@@ -124,9 +124,9 @@ struct CountdownControl: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.black.opacity(0.6))
                         .frame(width: 22, height: 22)
-                        .background(Circle().fill(Color.white.opacity(0.18)))
+                        .background(Circle().fill(Color(.sRGB, red: 0xFF / 255, green: 0x5F / 255, blue: 0x57 / 255, opacity: 1)))
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)

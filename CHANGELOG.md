@@ -19,6 +19,9 @@ smaller menu.
 - **Menu bar menu:** just Capture (with its shortcut), Settings and Quit.
 - **⌘Tab:** every label sits centred under its icon, the first and last too;
   the glass follows macOS's Liquid Glass slider in Appearance.
+- **Red close buttons** in the editor, Settings and the notch preview; the
+  editor and Settings now drag from their top strip (and Settings' sidebar)
+  every time, also when they aren't in front.
 
 ## 1.0
 
