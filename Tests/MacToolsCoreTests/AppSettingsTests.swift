@@ -77,4 +77,34 @@ import Testing
         #expect(loaded.previewSeconds == 8)
         #expect(loaded.showMenuBarIcon)
     }
+
+    @Test func newMiceAreRememberedOnceNotReversed() {
+        var s = AppSettings.defaults.remembering([(id: "046D:B034", name: "MX Master 3S")])
+        s.mice[0].reverse = true
+        s = s.remembering([(id: "046D:B034", name: "MX Master 3S"), (id: "1532:0084", name: "DeathAdder")])
+        #expect(s.mice == [
+            MouseSetting(id: "046D:B034", name: "MX Master 3S", reverse: true),
+            MouseSetting(id: "1532:0084", name: "DeathAdder", reverse: false),
+        ])
+    }
+
+    @Test func theNewestConnectedMouseDecides() {
+        var s = AppSettings.defaults
+        s.mice = [MouseSetting(id: "A", name: "A", reverse: true), MouseSetting(id: "B", name: "B", reverse: false)]
+        #expect(s.reversesScroll(connected: ["A"]))
+        #expect(!s.reversesScroll(connected: ["A", "B"]))
+        #expect(s.reversesScroll(connected: ["B", "A"]))
+        #expect(!s.reversesScroll(connected: []))
+        #expect(!s.reversesScroll(connected: ["unknown"]))
+    }
+
+    @Test func scrollSettingsRoundTripAndDefaultOff() throws {
+        #expect(!AppSettings.defaults.smoothScroll && AppSettings.defaults.mice.isEmpty)
+        var s = AppSettings.defaults
+        s.smoothScroll = true
+        s.mice = [MouseSetting(id: "046D:B034", name: "MX", reverse: true)]
+        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
+        #expect(back == s)
+        #expect(back.anyExtra)
+    }
 }

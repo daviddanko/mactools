@@ -17,4 +17,6 @@ public protocol SettingsHost: AnyObject {
     func openScreenRecordingSettings()
     var accessibilityAllowed: Bool { get }
     func openAccessibilitySettings()
+    /// IDs of the mice connected now, oldest first.
+    var connectedMice: [String] { get }
 }

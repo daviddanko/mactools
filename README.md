@@ -25,6 +25,11 @@ doesn't do on its own. Needs macOS 26 or later.
   A quick ⌘Tab jumps back to the previous window without showing the panel.
 - **Three-finger middle click** on the trackpad.
 - **⌃ + scroll switches Spaces**, one Space per notch.
+- **Smooth scrolling** for a mouse wheel: each notch glides instead of
+  jumping, and fast spins speed up. The trackpad is unchanged.
+- **Reverse scrolling per mouse:** every mouse you connect is listed in
+  Settings, each with its own switch, and the one connected decides. The
+  trackpad keeps macOS's Natural Scrolling setting.
 
 ## Install
 

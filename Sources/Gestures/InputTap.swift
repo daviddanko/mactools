@@ -8,7 +8,9 @@ import CoreGraphics
 ///    (a three-finger tap does too, from TouchMonitor);
 ///  - ⌃ + scroll moves one Space left or right, with the script's cooldowns;
 ///  - ⌘Tab opens the window switcher in place of the app switcher; moving
-///    the mouse over one of its icons selects it.
+///    the mouse over one of its icons selects it;
+///  - a mouse wheel scrolls smoothly, and the other way round for mice set to
+///    reverse. Trackpad scrolling (continuous, with phases) is left alone.
 /// macOS turns a tap off when a callback is slow; the callback turns it back on,
 /// which is what the script's 10-second watcher was for.
 @MainActor
@@ -17,18 +19,24 @@ public final class InputTap {
         public var middleClick = false
         public var spaceScroll = false
         public var windowSwitcher = false
-        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false) {
+        public var smoothScroll = false
+        /// The mouse in use now is set to reverse.
+        public var reverseWheel = false
+        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, reverseWheel: Bool = false) {
             self.middleClick = middleClick
             self.spaceScroll = spaceScroll
             self.windowSwitcher = windowSwitcher
+            self.smoothScroll = smoothScroll
+            self.reverseWheel = reverseWheel
         }
-        public var any: Bool { middleClick || spaceScroll || windowSwitcher }
+        public var any: Bool { middleClick || spaceScroll || windowSwitcher || smoothScroll || reverseWheel }
     }
 
     public private(set) var features = Features()
     public var isInstalled: Bool { port != nil }
 
     private let switcher = WindowSwitcher()
+    private let smoother = SmoothScroller()
     private var port: CFMachPort?
     private var source: CFRunLoopSource?
     private var gate = SpaceScrollGate()
@@ -47,6 +55,7 @@ public final class InputTap {
         features = next
         if next.middleClick { TouchMonitor.shared.start() } else { TouchMonitor.shared.stop() }
         if !next.windowSwitcher { switcher.cancel() }
+        if !next.smoothScroll { smoother.stop() }
         guard next.any else {
             uninstall()
             return
@@ -95,6 +104,7 @@ public final class InputTap {
         retry?.invalidate()
         retry = nil
         switcher.cancel()
+        smoother.stop()
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
         wakeObserver = nil
         guard let port else { return }
@@ -143,8 +153,41 @@ public final class InputTap {
                 Synth.keyStroke(step == .left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
             }
             return false
+        case .scrollWheel:
+            return handleWheel(event, flags: flags)
         default:
             return true
+        }
+    }
+
+    /// A mouse wheel's notches (not continuous, unlike a trackpad's or Magic
+    /// Mouse's scrolling): reversed for a mouse set to reverse, then, with no
+    /// modifier held, swallowed and replayed as a glide. With a modifier the
+    /// notch passes as it is, so ⌘ + scroll zooms and ⇧ + scroll goes sideways
+    /// as before.
+    private func handleWheel(_ event: CGEvent, flags: CGEventFlags) -> Bool {
+        guard event.getIntegerValueField(.scrollWheelEventIsContinuous) == 0 else { return true }
+        if features.reverseWheel { Self.reverse(event) }
+        guard features.smoothScroll, flags.isEmpty else { return true }
+        let dy = event.getIntegerValueField(.scrollWheelEventDeltaAxis1)
+        let dx = event.getIntegerValueField(.scrollWheelEventDeltaAxis2)
+        guard dx != 0 || dy != 0 else { return true }
+        smoother.add(dx: dx, dy: dy)
+        return false
+    }
+
+    private static func reverse(_ event: CGEvent) {
+        let axes: [(CGEventField, CGEventField, CGEventField)] = [
+            (.scrollWheelEventDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis1, .scrollWheelEventPointDeltaAxis1),
+            (.scrollWheelEventDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis2, .scrollWheelEventPointDeltaAxis2),
+        ]
+        for (lines, fixed, points) in axes {
+            let l = event.getIntegerValueField(lines)
+            let f = event.getDoubleValueField(fixed)
+            let p = event.getIntegerValueField(points)
+            event.setIntegerValueField(lines, value: -l)
+            event.setDoubleValueField(fixed, value: -f)
+            event.setIntegerValueField(points, value: -p)
         }
     }
 

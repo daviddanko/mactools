@@ -60,6 +60,11 @@ public final class SettingsWindowController {
         log.info("Settings opened")
     }
 
+    /// Settings changed outside the window, such as a mouse being connected.
+    public func refresh() {
+        model.refresh()
+    }
+
     public func close() {
         guard let window, window.isVisible else { return }
         clearActiveObserver()
@@ -127,7 +132,7 @@ public final class SettingsWindowController {
     private func trackSize() {
         let model = model
         withObservationTracking {
-            _ = (model.loginStatus, model.loginFailed, model.extrasNeedAccess)
+            _ = (model.loginStatus, model.loginFailed, model.extrasNeedAccess, model.settings.mice, model.connectedMice)
         } onChange: {
             Task { @MainActor [weak self] in
                 self?.fitHeight()

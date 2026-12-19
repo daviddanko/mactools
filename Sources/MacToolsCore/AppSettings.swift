@@ -15,6 +15,9 @@ public struct AppSettings: VersionedSettings {
     public var middleClick: Bool
     public var spaceScroll: Bool
     public var windowSwitcher: Bool
+    public var smoothScroll: Bool
+    /// Every mouse MacTools has seen, with its own scroll direction.
+    public var mice: [MouseSetting]
 
     public init(
         shortcut: Shortcut,
@@ -24,7 +27,9 @@ public struct AppSettings: VersionedSettings {
         showMenuBarIcon: Bool = true,
         middleClick: Bool = false,
         spaceScroll: Bool = false,
-        windowSwitcher: Bool = false
+        windowSwitcher: Bool = false,
+        smoothScroll: Bool = false,
+        mice: [MouseSetting] = []
     ) {
         self.shortcut = shortcut
         self.launchAtLogin = launchAtLogin
@@ -34,11 +39,13 @@ public struct AppSettings: VersionedSettings {
         self.middleClick = middleClick
         self.spaceScroll = spaceScroll
         self.windowSwitcher = windowSwitcher
+        self.smoothScroll = smoothScroll
+        self.mice = mice
     }
 
     private enum CodingKeys: String, CodingKey {
         case shortcut, launchAtLogin, frost, previewSeconds, showMenuBarIcon
-        case middleClick, spaceScroll, windowSwitcher
+        case middleClick, spaceScroll, windowSwitcher, smoothScroll, mice
     }
 
     /// Settings saved before the extras existed have no value for them: off.
@@ -53,8 +60,31 @@ public struct AppSettings: VersionedSettings {
             showMenuBarIcon: try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true,
             middleClick: try c.decodeIfPresent(Bool.self, forKey: .middleClick) ?? false,
             spaceScroll: try c.decodeIfPresent(Bool.self, forKey: .spaceScroll) ?? false,
-            windowSwitcher: try c.decodeIfPresent(Bool.self, forKey: .windowSwitcher) ?? false
+            windowSwitcher: try c.decodeIfPresent(Bool.self, forKey: .windowSwitcher) ?? false,
+            smoothScroll: try c.decodeIfPresent(Bool.self, forKey: .smoothScroll) ?? false,
+            mice: try c.decodeIfPresent([MouseSetting].self, forKey: .mice) ?? []
         )
+    }
+
+    /// Any extra on, which all need Accessibility.
+    public var anyExtra: Bool {
+        middleClick || spaceScroll || windowSwitcher || smoothScroll || mice.contains(where: \.reverse)
+    }
+
+    /// Adds the connected mice not seen before, scrolling as macOS has it.
+    public func remembering(_ connected: [(id: String, name: String)]) -> AppSettings {
+        var copy = self
+        for mouse in connected where !copy.mice.contains(where: { $0.id == mouse.id }) {
+            copy.mice.append(MouseSetting(id: mouse.id, name: mouse.name, reverse: false))
+        }
+        return copy
+    }
+
+    /// Whether to reverse the wheel now. `connected` is oldest first: with two
+    /// mice plugged in, the newer one's setting counts.
+    public func reversesScroll(connected: [String]) -> Bool {
+        guard let id = connected.last else { return false }
+        return mice.first { $0.id == id }?.reverse ?? false
     }
 
     public static func frost(fromOldScale old: Int) -> Int {
@@ -77,6 +107,21 @@ public struct AppSettings: VersionedSettings {
         copy.frost = min(max(frost, Self.frostRange.lowerBound), Self.frostRange.upperBound)
         copy.previewSeconds = min(max(previewSeconds, Self.previewRange.lowerBound), Self.previewRange.upperBound)
         return copy
+    }
+}
+
+/// One mouse, known by its USB or Bluetooth vendor and product IDs.
+public struct MouseSetting: Codable, Sendable, Equatable, Identifiable {
+    /// Vendor and product ID in hex, `046D:B034`.
+    public var id: String
+    public var name: String
+    /// Scroll the other way than macOS's Natural Scrolling setting, for this mouse's wheel only.
+    public var reverse: Bool
+
+    public init(id: String, name: String, reverse: Bool) {
+        self.id = id
+        self.name = name
+        self.reverse = reverse
     }
 }
 

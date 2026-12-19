@@ -168,3 +168,73 @@ public enum SwitcherFilter {
         return onSomeSpace ?? true
     }
 }
+
+/// Smooth scrolling for a mouse wheel: each notch adds a distance in pixels,
+/// which is then handed out frame by frame, quickly at first and then easing
+/// off, so the page glides there. Notches that come in fast build up speed;
+/// turning the wheel the other way drops what's left. Pure logic, so it can be
+/// tested without a mouse.
+public struct ScrollGlide: Sendable {
+    public static let pixelsPerNotch = 48.0
+    /// Notches closer together than this speed up the next one.
+    public static let fastGap = 0.08
+    public static let boostStep = 0.35
+    public static let maxBoost = 4.0
+    /// Time constant of the ease-out: about 95 % of the way there after 3 × this.
+    public static let easing = 0.075
+
+    public struct Axis: Sendable, Equatable {
+        var remaining = 0.0
+        var carry = 0.0
+        var lastNotch = -Double.infinity
+        var boost = 1.0
+
+        mutating func add(_ notches: Int64, at now: Double) {
+            guard notches != 0 else { return }
+            let direction = notches > 0 ? 1.0 : -1.0
+            if remaining * direction < 0 {
+                remaining = 0
+                carry = 0
+                boost = 1
+            } else if now - lastNotch < ScrollGlide.fastGap {
+                boost = min(ScrollGlide.maxBoost, boost + ScrollGlide.boostStep)
+            } else {
+                boost = 1
+            }
+            lastNotch = now
+            remaining += direction * ScrollGlide.pixelsPerNotch * boost
+        }
+
+        mutating func step(_ dt: Double) -> Int32 {
+            var move = remaining * (1 - exp(-dt / ScrollGlide.easing))
+            if abs(remaining - move) < 0.5 { move = remaining }
+            remaining -= move
+            carry += move
+            let whole = remaining == 0 ? carry.rounded() : carry.rounded(.towardZero)
+            carry = remaining == 0 ? 0 : carry - whole
+            return Int32(whole)
+        }
+
+        var isIdle: Bool { remaining == 0 }
+    }
+
+    public private(set) var x = Axis()
+    public private(set) var y = Axis()
+
+    public init() {}
+
+    /// `dx`, `dy`: the wheel's direction this event, positive = right / up.
+    public mutating func add(dx: Int64, dy: Int64, at now: Double) {
+        x.add(dx.signum(), at: now)
+        y.add(dy.signum(), at: now)
+    }
+
+    /// Pixels to scroll this frame, `dt` seconds after the last one.
+    public mutating func step(_ dt: Double) -> (x: Int32, y: Int32) {
+        (x.step(dt), y.step(dt))
+    }
+
+    public var isIdle: Bool { x.isIdle && y.isIdle }
+
+    public mutating func stop() { self = ScrollGlide() }
+}

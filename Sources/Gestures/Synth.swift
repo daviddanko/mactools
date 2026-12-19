@@ -42,3 +42,49 @@ enum KeyCode {
     static let left: CGKeyCode = 123
     static let right: CGKeyCode = 124
 }
+
+/// Plays a `ScrollGlide` out as pixel scroll events, one per frame at 120 Hz,
+/// while there's distance left.
+@MainActor
+final class SmoothScroller {
+    private var glide = ScrollGlide()
+    private var timer: Timer?
+    private var lastFrame = 0.0
+
+    func add(dx: Int64, dy: Int64) {
+        let now = ProcessInfo.processInfo.systemUptime
+        glide.add(dx: dx, dy: dy, at: now)
+        guard timer == nil else { return }
+        lastFrame = now
+        tick()
+        let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        glide.stop()
+    }
+
+    private func tick() {
+        let now = ProcessInfo.processInfo.systemUptime
+        let dt = min(max(now - lastFrame, 1.0 / 240), 0.05)
+        lastFrame = now
+        let step = glide.step(dt)
+        if step.x != 0 || step.y != 0 { Synth.scroll(x: step.x, y: step.y) }
+        if glide.isIdle { stop() }
+    }
+}
+
+extension Synth {
+    /// A scroll in pixels, positive = up / left as a wheel turned up or left gives.
+    static func scroll(x: Int32, y: Int32) {
+        guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: y, wheel2: x, wheel3: 0) else { return }
+        event.setIntegerValueField(.eventSourceUserData, value: tag)
+        event.post(tap: .cghidEventTap)
+    }
+}

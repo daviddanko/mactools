@@ -101,6 +101,8 @@ struct SettingsView: View {
                 ExtraToggle(title: "⌃ + scroll switches Spaces", help: "One Space per notch.", isOn: model.settings.spaceScroll) { model.setSpaceScroll($0) }
                 SettingsDivider()
                 ExtraToggle(title: "⌘Tab shows every window", help: "Windows, not apps. Click one to switch.", isOn: model.settings.windowSwitcher) { model.setWindowSwitcher($0) }
+                SettingsDivider()
+                ExtraToggle(title: "Smooth scrolling", help: "Mouse wheel only. The trackpad is unchanged.", isOn: model.settings.smoothScroll) { model.setSmoothScroll($0) }
                 if model.extrasNeedAccess {
                     SettingsDivider()
                     SettingsRow {
@@ -109,6 +111,20 @@ struct SettingsView: View {
                         Button("Open") { model.openAccessibilitySettings() }
                             .controlSize(.small)
                     }
+                }
+            }
+
+            SettingsSection(title: "Reverse scrolling") {
+                if model.settings.mice.isEmpty {
+                    SettingsRow {
+                        SettingsHelp(text: "Connect a mouse to set it. Each mouse is remembered.")
+                    } trailing: {
+                        EmptyView()
+                    }
+                }
+                ForEach(Array(model.settings.mice.enumerated()), id: \.element.id) { index, mouse in
+                    if index > 0 { SettingsDivider() }
+                    MouseRow(model: model, mouse: mouse, connected: model.connectedMice.contains(mouse.id))
                 }
             }
 
@@ -281,6 +297,34 @@ struct ExtraToggle: View {
             Toggle("", isOn: Binding(get: { isOn }, set: { set($0) }))
                 .toggleStyle(.switch)
                 .labelsHidden()
+        }
+    }
+}
+
+/// One remembered mouse: reverse its wheel or not, and forget it while it's away.
+struct MouseRow: View {
+    let model: SettingsModel
+    let mouse: MouseSetting
+    let connected: Bool
+
+    var body: some View {
+        let model = model
+        let id = mouse.id
+        SettingsRow {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(mouse.name)
+                SettingsHelp(text: connected ? "Connected. The trackpad is unchanged." : "Not connected")
+            }
+        } trailing: {
+            HStack(spacing: 10) {
+                if !connected {
+                    Button("Forget") { model.forgetMouse(id) }
+                        .controlSize(.small)
+                }
+                Toggle("", isOn: Binding(get: { mouse.reverse }, set: { model.setReverse($0, mouse: id) }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+            }
         }
     }
 }

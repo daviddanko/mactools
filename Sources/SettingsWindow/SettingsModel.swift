@@ -15,6 +15,7 @@ public final class SettingsModel {
     public private(set) var loginFailed = false
     public private(set) var screenRecordingAllowed: Bool
     public private(set) var accessibilityAllowed: Bool
+    public private(set) var connectedMice: [String]
 
     @ObservationIgnored private let host: any SettingsHost
     @ObservationIgnored private let loginItem: any LoginItem
@@ -29,12 +30,12 @@ public final class SettingsModel {
         loginStatus = loginItem.status
         screenRecordingAllowed = host.screenRecordingAllowed
         accessibilityAllowed = host.accessibilityAllowed
+        connectedMice = host.connectedMice
     }
 
     /// An extra is on but can't work yet: Accessibility is off.
     public var extrasNeedAccess: Bool {
-        let s = settings
-        return (s.middleClick || s.spaceScroll || s.windowSwitcher) && !accessibilityAllowed
+        settings.anyExtra && !accessibilityAllowed
     }
 
     public var footer: String {
@@ -47,6 +48,7 @@ public final class SettingsModel {
         loginFailed = false
         screenRecordingAllowed = host.screenRecordingAllowed
         accessibilityAllowed = host.accessibilityAllowed
+        connectedMice = host.connectedMice
     }
 
     public func beginRecording() {
@@ -124,6 +126,22 @@ public final class SettingsModel {
 
     public func setWindowSwitcher(_ on: Bool) {
         update { $0.windowSwitcher = on }
+    }
+
+    public func setSmoothScroll(_ on: Bool) {
+        update { $0.smoothScroll = on }
+    }
+
+    public func setReverse(_ on: Bool, mouse id: String) {
+        update { s in
+            if let i = s.mice.firstIndex(where: { $0.id == id }) { s.mice[i].reverse = on }
+        }
+    }
+
+    /// Only for a mouse not connected: a connected one would come straight back.
+    public func forgetMouse(_ id: String) {
+        guard !connectedMice.contains(id) else { return }
+        update { $0.mice.removeAll { $0.id == id } }
     }
 
     public func openAccessibilitySettings() {

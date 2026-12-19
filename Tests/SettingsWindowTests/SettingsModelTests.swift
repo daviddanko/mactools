@@ -12,6 +12,7 @@ final class FakeHost: SettingsHost {
     var problem: ShortcutProblem?
     var screenRecordingAllowed = true
     var accessibilityAllowed = true
+    var connectedMice: [String] = []
 
     init(_ settings: AppSettings = .defaults) {
         self.settings = settings
@@ -200,5 +201,28 @@ final class FakeLoginItem: LoginItem {
         host.accessibilityAllowed = true
         model.setMiddleClick(true)
         #expect(!model.extrasNeedAccess)
+    }
+
+    @Test func reverseIsPerMouseAndOnlyAwayMiceAreForgotten() {
+        var stored = AppSettings.defaults
+        stored.mice = [MouseSetting(id: "A", name: "A", reverse: false), MouseSetting(id: "B", name: "B", reverse: false)]
+        let host = FakeHost(stored)
+        host.connectedMice = ["A"]
+        let model = SettingsModel(host: host, loginItem: FakeLoginItem(), build: BuildInfo(version: "1", commit: "abc1234"))
+        model.setReverse(true, mouse: "B")
+        #expect(host.settings.mice.map(\.reverse) == [false, true])
+        model.forgetMouse("A")
+        #expect(host.settings.mice.count == 2)
+        model.forgetMouse("B")
+        #expect(host.settings.mice.map(\.id) == ["A"])
+    }
+
+    @Test func smoothScrollNeedsAccess() {
+        let host = FakeHost()
+        host.accessibilityAllowed = false
+        let model = SettingsModel(host: host, loginItem: FakeLoginItem(), build: BuildInfo(version: "1", commit: "abc1234"))
+        model.setSmoothScroll(true)
+        #expect(host.settings.smoothScroll)
+        #expect(model.extrasNeedAccess)
     }
 }

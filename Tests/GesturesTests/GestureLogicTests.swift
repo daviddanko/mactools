@@ -168,3 +168,53 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
         #expect(!SwitcherFilter.shows(onScreen: false, inAccessibility: nil, onSomeSpace: false, appHidden: false))
     }
 }
+
+@Suite struct ScrollGlideTests {
+    private func play(_ glide: inout ScrollGlide, frames: Int = 240) -> (x: Int, y: Int) {
+        var total = (x: 0, y: 0)
+        for _ in 0..<frames {
+            let step = glide.step(1.0 / 120)
+            total.x += Int(step.x)
+            total.y += Int(step.y)
+        }
+        return total
+    }
+
+    @Test func oneNotchGlidesItsWholeDistanceThenStops() {
+        var glide = ScrollGlide()
+        glide.add(dx: 0, dy: 1, at: 0)
+        let first = glide.step(1.0 / 120)
+        #expect(first.y > 0 && Double(first.y) < ScrollGlide.pixelsPerNotch / 2)
+        var rest = glide
+        let total = Int(first.y) + play(&rest).y
+        #expect(total == Int(ScrollGlide.pixelsPerNotch))
+        #expect(rest.isIdle)
+    }
+
+    @Test func fastNotchesSpeedUp() {
+        var slow = ScrollGlide()
+        slow.add(dx: 0, dy: -1, at: 0)
+        slow.add(dx: 0, dy: -1, at: 1)
+        var fast = ScrollGlide()
+        fast.add(dx: 0, dy: -1, at: 0)
+        fast.add(dx: 0, dy: -1, at: 0.03)
+        #expect(play(&fast).y < play(&slow).y)
+        #expect(play(&slow).y == 0)
+    }
+
+    @Test func turningBackDropsWhatsLeft() {
+        var glide = ScrollGlide()
+        glide.add(dx: 0, dy: 1, at: 0)
+        glide.add(dx: 0, dy: 1, at: 0.02)
+        glide.add(dx: 0, dy: -1, at: 0.04)
+        #expect(play(&glide).y == -Int(ScrollGlide.pixelsPerNotch))
+    }
+
+    @Test func sidewaysWorksToo() {
+        var glide = ScrollGlide()
+        glide.add(dx: 3, dy: 0, at: 0)
+        let total = play(&glide)
+        #expect(total.x == Int(ScrollGlide.pixelsPerNotch) && total.y == 0)
+    }
+}
+

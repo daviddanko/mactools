@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settingsSlot = SettingsSlot.app(store: UserDefaultsSettingsStore())
     private var permissionGuide: PermissionGuideController?
     private let input = InputTap()
+    private let mice = MouseWatcher()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let me = ProcessInfo.processInfo.processIdentifier
@@ -88,7 +89,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self, !self.screenRecordingAllowed else { return }
             guide.show()
         }
-        input.apply(Self.features(settings), prompt: false)
+        mice.onChange = { [weak self] in self?.miceChanged() }
+        mice.start()
+        input.apply(features(settings), prompt: false)
         if !settings.showMenuBarIcon {
             log.notice("Menu bar icon hidden; open MacTools again to show it")
         }
@@ -101,6 +104,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         showSettings()
         return false
+    }
+
+    /// A mouse came or went: remember a new one, and scroll the way the one
+    /// in use now is set to.
+    private func miceChanged() {
+        let next = settings.remembering(mice.connected.map { (id: $0.id, name: $0.name) })
+        if next != settings {
+            settings = next
+            settingsSlot.save(next)
+        }
+        input.apply(features(settings), prompt: false)
+        settingsWindow?.refresh()
     }
 
     private func showSettings() {
@@ -152,10 +167,10 @@ extension AppDelegate: SettingsHost {
         if previous.frost != next.frost { log.notice("Frost \(next.frost, privacy: .public)") }
         if previous.previewSeconds != next.previewSeconds { log.notice("Preview \(next.previewSeconds, privacy: .public) s") }
         if previous.showMenuBarIcon != next.showMenuBarIcon { log.notice("Menu bar icon \(next.showMenuBarIcon ? "shown" : "hidden", privacy: .public)") }
-        if previous.middleClick != next.middleClick || previous.spaceScroll != next.spaceScroll
-            || previous.windowSwitcher != next.windowSwitcher {
-            log.notice("Extras: middle click \(next.middleClick, privacy: .public), Spaces scroll \(next.spaceScroll, privacy: .public), switcher \(next.windowSwitcher, privacy: .public)")
-            input.apply(Self.features(next), prompt: true)
+        if features(previous) != features(next) {
+            let reverse = features(next).reverseWheel
+            log.notice("Extras: middle click \(next.middleClick, privacy: .public), Spaces scroll \(next.spaceScroll, privacy: .public), switcher \(next.windowSwitcher, privacy: .public), smooth scroll \(next.smoothScroll, privacy: .public), reverse \(reverse, privacy: .public)")
+            input.apply(features(next), prompt: true)
         }
         if previous.launchAtLogin != next.launchAtLogin { log.notice("Launch at login \(next.launchAtLogin ? "on" : "off", privacy: .public)") }
     }
@@ -224,7 +239,17 @@ extension AppDelegate: SettingsHost {
         _ = NSWorkspace.shared.open(AccessibilityAccess.settingsPane)
     }
 
-    static func features(_ s: AppSettings) -> InputTap.Features {
-        InputTap.Features(middleClick: s.middleClick, spaceScroll: s.spaceScroll, windowSwitcher: s.windowSwitcher)
+    var connectedMice: [String] {
+        mice.connected.map(\.id)
+    }
+
+    func features(_ s: AppSettings) -> InputTap.Features {
+        InputTap.Features(
+            middleClick: s.middleClick,
+            spaceScroll: s.spaceScroll,
+            windowSwitcher: s.windowSwitcher,
+            smoothScroll: s.smoothScroll,
+            reverseWheel: s.reversesScroll(connected: connectedMice)
+        )
     }
 }
