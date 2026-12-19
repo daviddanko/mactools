@@ -51,6 +51,11 @@ final class SmoothScroller {
     private var timer: Timer?
     private var lastFrame = 0.0
 
+    var speed: Int {
+        get { glide.speed }
+        set { glide.speed = newValue }
+    }
+
     func add(dx: Int64, dy: Int64) {
         let now = ProcessInfo.processInfo.systemUptime
         glide.add(dx: dx, dy: dy, at: now)

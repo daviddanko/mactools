@@ -184,10 +184,10 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
         var glide = ScrollGlide()
         glide.add(dx: 0, dy: 1, at: 0)
         let first = glide.step(1.0 / 120)
-        #expect(first.y > 0 && Double(first.y) < ScrollGlide.pixelsPerNotch / 2)
+        #expect(first.y > 0 && Double(first.y) < glide.pixelsPerNotch / 2)
         var rest = glide
         let total = Int(first.y) + play(&rest).y
-        #expect(total == Int(ScrollGlide.pixelsPerNotch))
+        #expect(total == Int(glide.pixelsPerNotch))
         #expect(rest.isIdle)
     }
 
@@ -207,14 +207,26 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
         glide.add(dx: 0, dy: 1, at: 0)
         glide.add(dx: 0, dy: 1, at: 0.02)
         glide.add(dx: 0, dy: -1, at: 0.04)
-        #expect(play(&glide).y == -Int(ScrollGlide.pixelsPerNotch))
+        #expect(play(&glide).y == -Int(glide.pixelsPerNotch))
+    }
+
+    @Test func speedSetsTheDistanceAndSurvivesStop() {
+        var glide = ScrollGlide(speed: 8)
+        #expect(glide.pixelsPerNotch == 160)
+        glide.add(dx: 0, dy: 1, at: 0)
+        #expect(play(&glide).y == 160)
+        glide.stop()
+        #expect(glide.speed == 8)
+        glide.speed = 2
+        glide.add(dx: 0, dy: 1, at: 1)
+        #expect(play(&glide).y == 40)
     }
 
     @Test func sidewaysWorksToo() {
         var glide = ScrollGlide()
         glide.add(dx: 3, dy: 0, at: 0)
         let total = play(&glide)
-        #expect(total.x == Int(ScrollGlide.pixelsPerNotch) && total.y == 0)
+        #expect(total.x == Int(glide.pixelsPerNotch) && total.y == 0)
     }
 }
 

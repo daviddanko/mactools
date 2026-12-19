@@ -170,12 +170,13 @@ public enum SwitcherFilter {
 }
 
 /// Smooth scrolling for a mouse wheel: each notch adds a distance in pixels,
-/// which is then handed out frame by frame, quickly at first and then easing
-/// off, so the page glides there. Notches that come in fast build up speed;
+/// set by the speed in Settings, which is then handed out frame by frame,
+/// quickly at first and then easing off, so the page glides there. Notches that come in fast build up speed;
 /// turning the wheel the other way drops what's left. Pure logic, so it can be
 /// tested without a mouse.
 public struct ScrollGlide: Sendable {
-    public static let pixelsPerNotch = 48.0
+    /// One notch goes `speed` × this many pixels: 100 at the default speed of 5.
+    public static let pixelsPerSpeed = 20.0
     /// Notches closer together than this speed up the next one.
     public static let fastGap = 0.08
     public static let boostStep = 0.35
@@ -189,7 +190,7 @@ public struct ScrollGlide: Sendable {
         var lastNotch = -Double.infinity
         var boost = 1.0
 
-        mutating func add(_ notches: Int64, at now: Double) {
+        mutating func add(_ notches: Int64, distance: Double, at now: Double) {
             guard notches != 0 else { return }
             let direction = notches > 0 ? 1.0 : -1.0
             if remaining * direction < 0 {
@@ -202,7 +203,7 @@ public struct ScrollGlide: Sendable {
                 boost = 1
             }
             lastNotch = now
-            remaining += direction * ScrollGlide.pixelsPerNotch * boost
+            remaining += direction * distance * boost
         }
 
         mutating func step(_ dt: Double) -> Int32 {
@@ -220,13 +221,20 @@ public struct ScrollGlide: Sendable {
 
     public private(set) var x = Axis()
     public private(set) var y = Axis()
+    /// Settings' scroll speed, 1–10; applies from the next notch.
+    public var speed: Int
 
-    public init() {}
+    public init(speed: Int = 5) {
+        self.speed = speed
+    }
+
+    /// Pixels one slow notch scrolls.
+    public var pixelsPerNotch: Double { Double(speed) * Self.pixelsPerSpeed }
 
     /// `dx`, `dy`: the wheel's direction this event, positive = right / up.
     public mutating func add(dx: Int64, dy: Int64, at now: Double) {
-        x.add(dx.signum(), at: now)
-        y.add(dy.signum(), at: now)
+        x.add(dx.signum(), distance: pixelsPerNotch, at: now)
+        y.add(dy.signum(), distance: pixelsPerNotch, at: now)
     }
 
     /// Pixels to scroll this frame, `dt` seconds after the last one.
@@ -236,5 +244,5 @@ public struct ScrollGlide: Sendable {
 
     public var isIdle: Bool { x.isIdle && y.isIdle }
 
-    public mutating func stop() { self = ScrollGlide() }
+    public mutating func stop() { self = ScrollGlide(speed: speed) }
 }

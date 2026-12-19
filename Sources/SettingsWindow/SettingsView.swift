@@ -103,6 +103,17 @@ struct SettingsView: View {
                 ExtraToggle(title: "⌘Tab shows every window", help: "Windows, not apps. Click one to switch.", isOn: model.settings.windowSwitcher) { model.setWindowSwitcher($0) }
                 SettingsDivider()
                 ExtraToggle(title: "Smooth scrolling", help: "Mouse wheel only. The trackpad is unchanged.", isOn: model.settings.smoothScroll) { model.setSmoothScroll($0) }
+                if model.settings.smoothScroll {
+                    SettingsDivider()
+                    SettingsRow {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Scroll speed")
+                            SettingsHelp(text: "How far one notch goes.")
+                        }
+                    } trailing: {
+                        SettingsSlider(value: model.settings.scrollSpeed, range: AppSettings.scrollSpeedRange, suffix: "") { model.setScrollSpeed($0) }
+                    }
+                }
                 if model.extrasNeedAccess {
                     SettingsDivider()
                     SettingsRow {

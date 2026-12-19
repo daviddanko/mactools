@@ -15,6 +15,7 @@ The first version of MacTools.
 - **Extras**, off until turned on: a ⌘Tab switcher for every window,
   three-finger middle click, and ⌃ + scroll to switch Spaces. A window in
   the ⌘Tab switcher can be clicked.
-- **Mouse:** smooth scrolling for the wheel, and reverse scrolling set per
-  mouse (each mouse is remembered); the trackpad is left as it is.
+- **Mouse:** smooth scrolling for the wheel, with a speed slider, and
+  reverse scrolling set per mouse (each mouse is remembered); the trackpad
+  is left as it is.
 - Works with macOS 27.3's System & App Protection Override.

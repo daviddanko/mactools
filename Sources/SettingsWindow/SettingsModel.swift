@@ -132,6 +132,10 @@ public final class SettingsModel {
         update { $0.smoothScroll = on }
     }
 
+    public func setScrollSpeed(_ speed: Int) {
+        update { $0.scrollSpeed = speed }
+    }
+
     public func setReverse(_ on: Bool, mouse id: String) {
         update { s in
             if let i = s.mice.firstIndex(where: { $0.id == id }) { s.mice[i].reverse = on }

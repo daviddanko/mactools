@@ -132,7 +132,7 @@ public final class SettingsWindowController {
     private func trackSize() {
         let model = model
         withObservationTracking {
-            _ = (model.loginStatus, model.loginFailed, model.extrasNeedAccess, model.settings.mice, model.connectedMice)
+            _ = (model.loginStatus, model.loginFailed, model.extrasNeedAccess, model.settings.smoothScroll, model.settings.mice, model.connectedMice)
         } onChange: {
             Task { @MainActor [weak self] in
                 self?.fitHeight()

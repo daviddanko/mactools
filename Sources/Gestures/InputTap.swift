@@ -22,12 +22,15 @@ public final class InputTap {
         public var smoothScroll = false
         /// The mouse in use now is set to reverse.
         public var reverseWheel = false
-        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, reverseWheel: Bool = false) {
+        /// How far one notch glides, 1–10.
+        public var scrollSpeed = 5
+        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, reverseWheel: Bool = false, scrollSpeed: Int = 5) {
             self.middleClick = middleClick
             self.spaceScroll = spaceScroll
             self.windowSwitcher = windowSwitcher
             self.smoothScroll = smoothScroll
             self.reverseWheel = reverseWheel
+            self.scrollSpeed = scrollSpeed
         }
         public var any: Bool { middleClick || spaceScroll || windowSwitcher || smoothScroll || reverseWheel }
     }
@@ -55,6 +58,7 @@ public final class InputTap {
         features = next
         if next.middleClick { TouchMonitor.shared.start() } else { TouchMonitor.shared.stop() }
         if !next.windowSwitcher { switcher.cancel() }
+        smoother.speed = next.scrollSpeed
         if !next.smoothScroll { smoother.stop() }
         guard next.any else {
             uninstall()

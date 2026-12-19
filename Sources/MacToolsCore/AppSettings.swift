@@ -5,6 +5,7 @@ public struct AppSettings: VersionedSettings {
     public static let defaults = AppSettings(shortcut: .defaultCapture, launchAtLogin: false, frost: 5, previewSeconds: 5)
     public static let frostRange = 0...10
     public static let previewRange = 2...10
+    public static let scrollSpeedRange = 1...10
 
     public var shortcut: Shortcut
     public var launchAtLogin: Bool
@@ -16,6 +17,8 @@ public struct AppSettings: VersionedSettings {
     public var spaceScroll: Bool
     public var windowSwitcher: Bool
     public var smoothScroll: Bool
+    /// How far one wheel notch glides with smooth scrolling, 1–10.
+    public var scrollSpeed: Int
     /// Every mouse MacTools has seen, with its own scroll direction.
     public var mice: [MouseSetting]
 
@@ -29,6 +32,7 @@ public struct AppSettings: VersionedSettings {
         spaceScroll: Bool = false,
         windowSwitcher: Bool = false,
         smoothScroll: Bool = false,
+        scrollSpeed: Int = 5,
         mice: [MouseSetting] = []
     ) {
         self.shortcut = shortcut
@@ -40,12 +44,13 @@ public struct AppSettings: VersionedSettings {
         self.spaceScroll = spaceScroll
         self.windowSwitcher = windowSwitcher
         self.smoothScroll = smoothScroll
+        self.scrollSpeed = scrollSpeed
         self.mice = mice
     }
 
     private enum CodingKeys: String, CodingKey {
         case shortcut, launchAtLogin, frost, previewSeconds, showMenuBarIcon
-        case middleClick, spaceScroll, windowSwitcher, smoothScroll, mice
+        case middleClick, spaceScroll, windowSwitcher, smoothScroll, scrollSpeed, mice
     }
 
     /// Settings saved before the extras existed have no value for them: off.
@@ -62,6 +67,7 @@ public struct AppSettings: VersionedSettings {
             spaceScroll: try c.decodeIfPresent(Bool.self, forKey: .spaceScroll) ?? false,
             windowSwitcher: try c.decodeIfPresent(Bool.self, forKey: .windowSwitcher) ?? false,
             smoothScroll: try c.decodeIfPresent(Bool.self, forKey: .smoothScroll) ?? false,
+            scrollSpeed: try c.decodeIfPresent(Int.self, forKey: .scrollSpeed) ?? 5,
             mice: try c.decodeIfPresent([MouseSetting].self, forKey: .mice) ?? []
         )
     }
@@ -106,6 +112,7 @@ public struct AppSettings: VersionedSettings {
         var copy = self
         copy.frost = min(max(frost, Self.frostRange.lowerBound), Self.frostRange.upperBound)
         copy.previewSeconds = min(max(previewSeconds, Self.previewRange.lowerBound), Self.previewRange.upperBound)
+        copy.scrollSpeed = min(max(scrollSpeed, Self.scrollSpeedRange.lowerBound), Self.scrollSpeedRange.upperBound)
         return copy
     }
 }

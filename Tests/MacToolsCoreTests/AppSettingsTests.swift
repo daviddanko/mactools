@@ -107,4 +107,17 @@ import Testing
         #expect(back == s)
         #expect(back.anyExtra)
     }
+
+    @Test func scrollSpeedDefaultsToFiveAndIsClamped() throws {
+        #expect(AppSettings.defaults.scrollSpeed == 5)
+        var s = AppSettings.defaults
+        s.scrollSpeed = 99
+        #expect(s.clamped().scrollSpeed == 10)
+        s.scrollSpeed = 0
+        #expect(s.clamped().scrollSpeed == 1)
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(AppSettings.defaults)) as! [String: Any]
+        json["scrollSpeed"] = nil
+        let old = try JSONDecoder().decode(AppSettings.self, from: JSONSerialization.data(withJSONObject: json))
+        #expect(old.scrollSpeed == 5)
+    }
 }
