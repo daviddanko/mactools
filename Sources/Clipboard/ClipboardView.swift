@@ -254,7 +254,7 @@ private struct KeyHint: View {
     }
 }
 
-/// The red close button, as in Settings.
+/// A quiet grey close button, as in Settings.
 private struct CloseDot: View {
     let action: @MainActor () -> Void
 
@@ -262,9 +262,9 @@ private struct CloseDot: View {
         Button(action: action) {
             Image(systemName: "xmark")
                 .font(.system(size: 8, weight: .bold))
-                .foregroundStyle(Color.black.opacity(0.6))
+                .foregroundStyle(Color.white.opacity(0.75))
                 .frame(width: 22, height: 22)
-                .background(Circle().fill(Color(.sRGB, red: 1, green: 0x5F / 255, blue: 0x57 / 255, opacity: 1)))
+                .background(Circle().fill(Color.white.opacity(0.14)))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

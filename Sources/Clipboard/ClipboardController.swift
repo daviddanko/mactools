@@ -174,7 +174,8 @@ public final class ClipboardController {
             if let item = model.selected, let removed = history.remove(item.id) { changed(dropping: [removed]) }
         case .backspace: model.deleteBackward()
         case .escape:
-            if model.preview != nil { model.closePreview() } else if !model.query.isEmpty { model.clearQuery() } else { close() }
+            // An open image doesn't hold Esc back: it closes the whole panel.
+            if model.preview == nil, !model.query.isEmpty { model.clearQuery() } else { close() }
         case .close: close()
         case .space:
             if model.query.isEmpty, model.selected?.kind == .image { model.togglePreview() } else { model.type(" ") }

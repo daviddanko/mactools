@@ -13,9 +13,13 @@ A clipboard history.
 - **Click an image** to see it: the panel widens with the image beside the
   list, and narrows again when you click text.
 - **Settings → Clipboard:** the shortcut, "Update history after action",
-  "Prefer pasting as plain text", how long to keep items (1–12 months,
+  "Prefer pasting as plain text", how long to keep items (1 to 12 months,
   3 by default) and Clear History. Passwords that apps mark as private are
   never kept.
+- **Esc** closes the whole history, also while an image is open.
+- **Close buttons** are a quiet grey again instead of red.
+- **⌃ + scroll:** spinning the wheel runs through the Spaces again instead
+  of stopping 0.4 s at each one.
 
 ## 1.1
 

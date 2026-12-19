@@ -35,9 +35,6 @@ struct ToolbarView: View {
         .allowsWindowActivationEvents(true)
     }
 
-    /// The macOS window close button's red.
-    static let closeRed = Color(.sRGB, red: 0xFF / 255, green: 0x5F / 255, blue: 0x57 / 255, opacity: 1)
-
     private var closeButton: some View {
         let model = model
         return Button {
@@ -45,9 +42,9 @@ struct ToolbarView: View {
         } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(Color.black.opacity(0.6))
+                .foregroundStyle(Color.white.opacity(0.8))
                 .frame(width: 16, height: 16)
-                .background(Circle().fill(Self.closeRed).brightness(model.hovered == ToolbarTip.close.id ? 0.08 : 0))
+                .background(Circle().fill(Color.white.opacity(model.hovered == ToolbarTip.close.id ? 0.36 : 0.22)))
                 .frame(width: 26, height: 26)
                 .contentShape(Rectangle())
         }

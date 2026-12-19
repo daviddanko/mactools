@@ -60,6 +60,18 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
         #expect(gate.step(delta: 3, at: 0.57) == .left, "a hard flick only waits 0.15 s")
     }
 
+    @Test func spinningTheWheelRunsThroughSpaces() {
+        var gate = SpaceScrollGate()
+        var steps = 0
+        // 30 small notches a second for a second, each delta 1.
+        for i in 0..<30 where gate.step(delta: 1, at: Double(i) / 30, notch: true) != nil { steps += 1 }
+        #expect(steps >= 6, "a spun wheel isn't held to 0.4 s per Space")
+        var glide = SpaceScrollGate()
+        steps = 0
+        for i in 0..<30 where glide.step(delta: 1, at: Double(i) / 30) != nil { steps += 1 }
+        #expect(steps <= 3, "a glide's many small events still wait 0.4 s")
+    }
+
     @Test func driftIsIgnored() {
         var gate = SpaceScrollGate()
         #expect(gate.step(delta: 0.1, at: 0) == nil)

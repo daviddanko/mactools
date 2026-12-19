@@ -165,7 +165,8 @@ public final class InputTap {
         case .scrollWheel where features.spaceScroll && flags == .maskControl:
             smoother.stop()
             let delta = Self.spaceDelta(event)
-            if let step = gate.step(delta: delta, at: ProcessInfo.processInfo.systemUptime) {
+            let notch = event.getIntegerValueField(.scrollWheelEventIsContinuous) == 0
+            if let step = gate.step(delta: delta, at: ProcessInfo.processInfo.systemUptime, notch: notch) {
                 Synth.keyStroke(step == .left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
             }
             return false
@@ -179,8 +180,8 @@ public final class InputTap {
     /// How far a ⌃ + scroll event goes, in lines (positive = up). A plain
     /// wheel notch has it in the fixed-point field; a glide another app makes
     /// of the notch (Mac Mouse Fix, a mouse's own driver) may come in many
-    /// small steps or in pixels only, so those count too: the gate's cooldown
-    /// still lets only one Space go by per flick.
+    /// small steps or in pixels only, so those count too: such a glide gets
+    /// the gate's slow cooldown, so one notch is still one Space.
     static func spaceDelta(_ event: CGEvent) -> Double {
         let fixed = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
         if abs(fixed) > SpaceScrollGate.drift { return fixed }

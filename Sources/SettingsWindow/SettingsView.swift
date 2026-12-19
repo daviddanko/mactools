@@ -290,7 +290,7 @@ struct SettingsView: View {
                         SettingsHelp(text: "Older items are deleted.")
                     }
                 } trailing: {
-                    SettingsSlider(value: clip.keepMonths, range: ClipboardSettings.keepRange, suffix: " mo", valueWidth: 44) { model.setKeepMonths($0) }
+                    SettingsSlider(value: clip.keepMonths, range: ClipboardSettings.keepRange, suffix: "", valueWidth: 72, format: { $0 == 1 ? "1 month" : "\($0) months" }) { model.setKeepMonths($0) }
                 }
                 SettingsDivider()
                 SettingsRow {
@@ -475,18 +475,15 @@ struct AccessBanner: View {
 }
 
 struct CloseButton: View {
-    /// The macOS window close button's red.
-    static let red = Color(.sRGB, red: 0xFF / 255, green: 0x5F / 255, blue: 0x57 / 255, opacity: 1)
-
     let action: @MainActor () -> Void
 
     var body: some View {
         Button(action: action) {
             CloseMark()
-                .stroke(Color.black.opacity(0.6), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
+                .stroke(Color.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
                 .frame(width: 8, height: 8)
                 .frame(width: 26, height: 26)
-                .background(Circle().fill(Self.red))
+                .background(Circle().fill(Color.white.opacity(0.14)))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -633,6 +630,8 @@ struct SettingsSlider: View {
     let range: ClosedRange<Int>
     let suffix: String
     var valueWidth: CGFloat = 30
+    /// Writes the value out in full, in place of number and suffix.
+    var format: ((Int) -> String)? = nil
     let onChange: @MainActor (Int) -> Void
 
     var body: some View {
@@ -640,7 +639,7 @@ struct SettingsSlider: View {
         HStack(spacing: 10) {
             Slider(value: Binding(get: { Double(value) }, set: { onChange(Int($0.rounded())) }), in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
                 .frame(width: 140)
-            Text("\(value)\(suffix)")
+            Text(format?(value) ?? "\(value)\(suffix)")
                 .monospacedDigit()
                 .frame(width: valueWidth, alignment: .trailing)
         }

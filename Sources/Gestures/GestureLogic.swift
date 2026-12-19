@@ -53,8 +53,10 @@ public struct ThreeFingerTap: Sendable {
 
 /// Turns ⌃ + scroll into one Space to the left or right per notch, with the
 /// cooldowns from the Hammerspoon script it replaces: 0.4 s between steps, or
-/// 0.15 s when the wheel is flicked hard. Micro-drift from smooth scrolling is
-/// ignored.
+/// 0.15 s when the wheel is flicked hard. A hard flick is a big delta, or a
+/// wheel's notches coming less than `spinGap` apart, so spinning the wheel
+/// runs through the Spaces however small macOS makes each notch. Micro-drift
+/// from smooth scrolling is ignored.
 public struct SpaceScrollGate: Sendable {
     public enum Step: Sendable, Equatable { case left, right }
 
@@ -62,17 +64,24 @@ public struct SpaceScrollGate: Sendable {
     public static let fastCooldown = 0.15
     public static let fastSpeed = 2.0
     public static let drift = 0.2
+    /// Notches closer than this (about 16 a second) mean the wheel is spinning.
+    public static let spinGap = 0.06
 
     private var lastStep = -Double.infinity
+    private var lastNotch = -Double.infinity
 
     public init() {}
 
-    /// `delta` is the vertical scroll (positive = up). Returns the step to
+    /// `delta` is the vertical scroll (positive = up); `notch` says it's a
+    /// wheel's own notch rather than a glide made of one. Returns the step to
     /// take, or nil to just swallow the event.
-    public mutating func step(delta: Double, at now: Double) -> Step? {
+    public mutating func step(delta: Double, at now: Double, notch: Bool = false) -> Step? {
         let speed = abs(delta)
-        let cooldown = speed > Self.fastSpeed ? Self.fastCooldown : Self.normalCooldown
-        guard now - lastStep >= cooldown, speed > Self.drift else { return nil }
+        guard speed > Self.drift else { return nil }
+        let spinning = notch && now - lastNotch < Self.spinGap
+        if notch { lastNotch = now }
+        let cooldown = speed > Self.fastSpeed || spinning ? Self.fastCooldown : Self.normalCooldown
+        guard now - lastStep >= cooldown else { return nil }
         lastStep = now
         return delta > 0 ? .left : .right
     }
