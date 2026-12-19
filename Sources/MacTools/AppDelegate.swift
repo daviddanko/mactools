@@ -1,6 +1,7 @@
 import AppKit
 import CaptureAPI
 import CarbonHotkey
+import Clipboard
 import MacToolsCore
 import Gestures
 import NotchPreview
@@ -19,7 +20,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var capturer: ScreenCaptureKitCapturer?
     private var settingsWindow: SettingsWindowController?
     private let installCleanup = InstallCleanup()
-    private let hotkeys = CarbonHotkeyRegistrar()
+    private let hotkeys = CarbonHotkeyRegistrar(number: 1)
+    private let clipboardHotkey = CarbonHotkeyRegistrar(number: 2)
+    private var clipboard: ClipboardController?
     private var statusMenu: StatusMenu?
     private let settingsSlot = SettingsSlot.app(store: UserDefaultsSettingsStore())
     private var permissionGuide: PermissionGuideController?
@@ -87,12 +90,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self, !self.screenRecordingAllowed else { return }
             guide.show()
         }
+        clipboard = ClipboardController(settings: settings.clipboard)
+        registerClipboardShortcut()
         mice.onChange = { [weak self] in self?.miceChanged() }
         mice.start()
         input.apply(features(settings), prompt: false)
         if !settings.showMenuBarIcon {
             log.notice("Menu bar icon hidden; open MacTools again to show it")
         }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        clipboard?.saveNow()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -141,6 +150,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// ⇧⌘V (or the shortcut set) while the clipboard history is on.
+    @discardableResult
+    private func registerClipboardShortcut() -> ShortcutProblem? {
+        let clip = settings.clipboard
+        guard clip.enabled else {
+            clipboardHotkey.unregister()
+            return nil
+        }
+        do {
+            try clipboardHotkey.register(clip.shortcut) { [weak self] in self?.clipboard?.toggle() }
+            log.notice("Clipboard shortcut \(clip.shortcut.displayString, privacy: .public) registered")
+            return nil
+        } catch {
+            log.error("Clipboard: \(Self.message(for: error, shortcut: clip.shortcut), privacy: .public)")
+            return Self.problem(error)
+        }
+    }
+
+    static func problem(_ error: Error) -> ShortcutProblem {
+        switch error as? HotkeyError {
+        case .alreadyInUse: .inUse
+        case .invalidShortcut: .invalid
+        default: .failed
+        }
+    }
+
     static func message(for error: Error, shortcut: Shortcut) -> String {
         switch error as? HotkeyError {
         case .alreadyInUse:
@@ -170,21 +205,46 @@ extension AppDelegate: SettingsHost {
             log.notice("Extras: middle click \(next.middleClick, privacy: .public), Spaces scroll \(next.spaceScroll, privacy: .public), switcher \(next.windowSwitcher, privacy: .public), smooth scroll \(next.smoothScroll, privacy: .public), speed \(next.scrollSpeed, privacy: .public), reverse \(reverse, privacy: .public)")
             input.apply(features(next), prompt: true)
         }
+        if previous.clipboard != next.clipboard {
+            let c = next.clipboard
+            log.notice("Clipboard: on \(c.enabled, privacy: .public), to top \(c.moveToTop, privacy: .public), plain \(c.preferPlainText, privacy: .public), keep \(c.keepMonths, privacy: .public) months")
+            clipboard?.apply(c)
+            if previous.clipboard.enabled != c.enabled { registerClipboardShortcut() }
+        }
         if previous.launchAtLogin != next.launchAtLogin { log.notice("Launch at login \(next.launchAtLogin ? "on" : "off", privacy: .public)") }
     }
 
-    func suspendShortcut() {
-        hotkeys.unregister()
+    func suspendShortcut(_ kind: ShortcutKind) {
+        switch kind {
+        case .capture: hotkeys.unregister()
+        case .clipboard: clipboardHotkey.unregister()
+        }
         log.notice("Shortcut paused while recording")
     }
 
-    func resumeShortcut() {
-        guard let flow else { return }
-        let problem = registerShortcut(settings.shortcut, flow: flow)
-        statusMenu?.update(shortcut: settings.shortcut, problem: problem)
+    func resumeShortcut(_ kind: ShortcutKind) {
+        switch kind {
+        case .capture:
+            guard let flow else { return }
+            let problem = registerShortcut(settings.shortcut, flow: flow)
+            statusMenu?.update(shortcut: settings.shortcut, problem: problem)
+        case .clipboard:
+            registerClipboardShortcut()
+        }
     }
 
-    func setShortcut(_ shortcut: Shortcut) -> ShortcutProblem? {
+    func setShortcut(_ shortcut: Shortcut, for kind: ShortcutKind) -> ShortcutProblem? {
+        if kind == .clipboard {
+            do {
+                try clipboardHotkey.register(shortcut) { [weak self] in self?.clipboard?.toggle() }
+                log.notice("Clipboard shortcut \(shortcut.displayString, privacy: .public) registered")
+                return nil
+            } catch {
+                log.error("Clipboard: \(Self.message(for: error, shortcut: shortcut), privacy: .public)")
+                resumeShortcut(.clipboard)
+                return Self.problem(error)
+            }
+        }
         guard let flow else { return .failed }
         do {
             try hotkeys.register(shortcut) { [weak flow] in
@@ -195,12 +255,8 @@ extension AppDelegate: SettingsHost {
             return nil
         } catch {
             log.error("\(Self.message(for: error, shortcut: shortcut), privacy: .public)")
-            resumeShortcut()
-            switch error as? HotkeyError {
-            case .alreadyInUse: return .inUse
-            case .invalidShortcut: return .invalid
-            default: return .failed
-            }
+            resumeShortcut(.capture)
+            return Self.problem(error)
         }
     }
 
@@ -239,6 +295,18 @@ extension AppDelegate: SettingsHost {
 
     var connectedMice: [String] {
         mice.connected.map(\.id)
+    }
+
+    var clipboardCount: Int {
+        clipboard?.count ?? 0
+    }
+
+    func clearClipboardHistory() {
+        clipboard?.clear()
+    }
+
+    var pasteAllowed: Bool {
+        clipboard?.pasteAllowed ?? true
     }
 
     func features(_ s: AppSettings) -> InputTap.Features {

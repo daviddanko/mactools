@@ -9,6 +9,10 @@ final class FakeHost: SettingsHost {
     var suspends = 0
     var resumes = 0
     var tried: [Shortcut] = []
+    var triedKinds: [ShortcutKind] = []
+    var clipboardCount = 3
+    var pasteAllowed = true
+    var cleared = 0
     var problem: ShortcutProblem?
     var screenRecordingAllowed = true
     var accessibilityAllowed = true
@@ -23,17 +27,23 @@ final class FakeHost: SettingsHost {
         applied.append(settings)
     }
 
-    func suspendShortcut() {
+    func suspendShortcut(_ kind: ShortcutKind) {
         suspends += 1
     }
 
-    func setShortcut(_ shortcut: Shortcut) -> ShortcutProblem? {
+    func setShortcut(_ shortcut: Shortcut, for kind: ShortcutKind) -> ShortcutProblem? {
         tried.append(shortcut)
+        triedKinds.append(kind)
         return problem
     }
 
-    func resumeShortcut() {
+    func resumeShortcut(_ kind: ShortcutKind) {
         resumes += 1
+    }
+
+    func clearClipboardHistory() {
+        cleared += 1
+        clipboardCount = 0
     }
 
     func openScreenRecordingSettings() {}
@@ -79,6 +89,62 @@ final class FakeLoginItem: LoginItem {
         #expect(m.settings.shortcut == wanted)
         #expect(!m.isRecording)
         #expect(m.shortcutError == nil)
+    }
+
+    @Test func recordsTheClipboardShortcutApart() {
+        let host = FakeHost()
+        let m = model(host)
+        m.beginRecording(.clipboard)
+        #expect(m.recording == .clipboard)
+        m.record(keyCode: 9, modifiers: [.command, .option], isModifierKey: false)
+        #expect(host.triedKinds == [.clipboard])
+        #expect(m.settings.clipboard.shortcut == Shortcut(keyCode: 9, modifiers: [.command, .option]))
+        #expect(m.settings.shortcut == .defaultCapture)
+        #expect(!m.isRecording)
+    }
+
+    @Test func clipboardErrorShowsOnlyByItsShortcut() {
+        let host = FakeHost()
+        host.problem = .inUse
+        let m = model(host)
+        m.beginRecording(.clipboard)
+        m.record(keyCode: 19, modifiers: [.command, .shift], isModifierKey: false)
+        #expect(m.error(for: .clipboard) == "Already used by another app")
+        #expect(m.error(for: .capture) == nil)
+        #expect(m.settings.clipboard.shortcut == .defaultClipboard)
+    }
+
+    @Test func startingAnotherRecordingCancelsTheFirst() {
+        let host = FakeHost()
+        let m = model(host)
+        m.beginRecording(.capture)
+        m.beginRecording(.clipboard)
+        #expect(host.resumes == 1)
+        #expect(host.suspends == 2)
+        #expect(m.recording == .clipboard)
+    }
+
+    @Test func clipboardSettingsReachTheHost() {
+        let host = FakeHost()
+        let m = model(host)
+        m.setPreferPlainText(true)
+        m.setMoveToTop(false)
+        m.setKeepMonths(40)
+        #expect(host.settings.clipboard.preferPlainText)
+        #expect(!host.settings.clipboard.moveToTop)
+        #expect(host.settings.clipboard.keepMonths == 12)
+        m.clearClipboardHistory()
+        #expect(host.cleared == 1)
+        #expect(m.clipboardCount == 0)
+    }
+
+    @Test func clipboardWithoutPasteAccessWarns() {
+        let host = FakeHost()
+        host.pasteAllowed = false
+        let m = model(host)
+        #expect(m.clipboardNeedsAccess)
+        m.setClipboardEnabled(false)
+        #expect(!m.clipboardNeedsAccess)
     }
 
     @Test func rejectedKeepsRecording() {

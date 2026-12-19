@@ -11,7 +11,7 @@ enum PanelStyle {
 
 /// The pages in the sidebar.
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, capture, switcher, mouse
+    case general, capture, clipboard, switcher, mouse
 
     var id: Self { self }
 
@@ -19,6 +19,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: "General"
         case .capture: "Capture"
+        case .clipboard: "Clipboard"
         case .switcher: "Window Switcher"
         case .mouse: "Mouse & Trackpad"
         }
@@ -28,6 +29,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape.fill"
         case .capture: "camera.viewfinder"
+        case .clipboard: "doc.on.clipboard.fill"
         case .switcher: "rectangle.stack.fill"
         case .mouse: "computermouse.fill"
         }
@@ -37,6 +39,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: Color(white: 0.52)
         case .capture: .blue
+        case .clipboard: .green
         case .switcher: .teal
         case .mouse: .orange
         }
@@ -115,8 +118,9 @@ struct SettingsView: View {
     private func warns(_ page: SettingsPage) -> Bool {
         let s = model.settings
         switch page {
-        case .general: return !model.screenRecordingAllowed || model.extrasNeedAccess
+        case .general: return !model.screenRecordingAllowed || model.extrasNeedAccess || model.clipboardNeedsAccess
         case .capture: return false
+        case .clipboard: return model.clipboardNeedsAccess
         case .switcher: return model.extrasNeedAccess && s.windowSwitcher
         case .mouse: return model.extrasNeedAccess && (s.middleClick || s.spaceScroll || s.smoothScroll || s.mice.contains(where: \.reverses))
         }
@@ -151,6 +155,7 @@ struct SettingsView: View {
         switch page {
         case .general: general
         case .capture: capture
+        case .clipboard: clipboard
         case .switcher: switcher
         case .mouse: mouse
         }
@@ -187,9 +192,9 @@ struct SettingsView: View {
             PermissionRow(title: "Screen Recording", help: "To see the screen when you capture.", allowed: model.screenRecordingAllowed) {
                 model.openScreenRecordingSettings()
             }
-            if model.extrasNeedAccess {
+            if model.extrasNeedAccess || model.clipboardNeedsAccess {
                 SettingsDivider()
-                PermissionRow(title: Self.accessName, help: "For the switcher, middle click and scrolling.", allowed: false) {
+                PermissionRow(title: Self.accessName, help: "For pasting from the clipboard history, the switcher, middle click and scrolling.", allowed: false) {
                     model.openAccessibilitySettings()
                 }
             }
@@ -207,8 +212,8 @@ struct SettingsView: View {
                 }
             } trailing: {
                 VStack(alignment: .trailing, spacing: 4) {
-                    ShortcutButton(model: model)
-                    if let error = model.shortcutError {
+                    ShortcutButton(model: model, kind: .capture)
+                    if let error = model.error(for: .capture) {
                         Text(error)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(Color.red.opacity(0.9))
@@ -237,6 +242,72 @@ struct SettingsView: View {
                 }
             } trailing: {
                 SettingsSlider(value: model.settings.previewSeconds, range: AppSettings.previewRange, suffix: " s") { model.setPreviewSeconds($0) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var clipboard: some View {
+        let model = model
+        let clip = model.settings.clipboard
+        if model.clipboardNeedsAccess {
+            AccessBanner { model.openAccessibilitySettings() }
+        }
+        SettingsSection {
+            ExtraToggle(title: "Clipboard history", help: "Remembers what you copy. Passwords that apps mark as private are left out.", isOn: clip.enabled) { model.setClipboardEnabled($0) }
+            if clip.enabled {
+                SettingsDivider()
+                SettingsRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Shortcut")
+                        SettingsHelp(text: "Opens the history on the screen you're working on.")
+                    }
+                } trailing: {
+                    VStack(alignment: .trailing, spacing: 4) {
+                        ShortcutButton(model: model, kind: .clipboard)
+                        if let error = model.error(for: .clipboard) {
+                            Text(error)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Color.red.opacity(0.9))
+                                .lineLimit(1)
+                        }
+                    }
+                }
+            }
+        }
+
+        if clip.enabled {
+            SettingsSection(title: "Pasting", footer: "Type to search; ↩ pastes, ⇧↩ pastes the other way, ⌘1–⌘9 paste the first nine. Click an image to see it.") {
+                ExtraToggle(title: "Update history after action", help: "Move an item to the top of the history after a copy or paste action.", isOn: clip.moveToTop) { model.setMoveToTop($0) }
+                SettingsDivider()
+                ExtraToggle(title: "Prefer pasting as plain text", help: "Use the default paste shortcut for plain-text paste actions.", isOn: clip.preferPlainText) { model.setPreferPlainText($0) }
+            }
+
+            SettingsSection(title: "History") {
+                SettingsRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Keep for")
+                        SettingsHelp(text: "Older items are deleted.")
+                    }
+                } trailing: {
+                    SettingsSlider(value: clip.keepMonths, range: ClipboardSettings.keepRange, suffix: " mo", valueWidth: 44) { model.setKeepMonths($0) }
+                }
+                SettingsDivider()
+                SettingsRow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Clear history")
+                        SettingsHelp(text: model.clipboardCount == 1 ? "1 item" : "\(model.clipboardCount) items")
+                    }
+                } trailing: {
+                    Button("Clear…") { model.confirmClear = true }
+                        .controlSize(.small)
+                        .disabled(model.clipboardCount == 0)
+                        .confirmationDialog("Clear the clipboard history?", isPresented: Binding(get: { model.confirmClear }, set: { model.confirmClear = $0 })) {
+                            Button("Clear History", role: .destructive) { model.clearClipboardHistory() }
+                        } message: {
+                            Text("All \(model.clipboardCount) items are deleted.")
+                        }
+                }
             }
         }
     }
@@ -561,6 +632,7 @@ struct SettingsSlider: View {
     let value: Int
     let range: ClosedRange<Int>
     let suffix: String
+    var valueWidth: CGFloat = 30
     let onChange: @MainActor (Int) -> Void
 
     var body: some View {
@@ -570,26 +642,29 @@ struct SettingsSlider: View {
                 .frame(width: 140)
             Text("\(value)\(suffix)")
                 .monospacedDigit()
-                .frame(width: 30, alignment: .trailing)
+                .frame(width: valueWidth, alignment: .trailing)
         }
     }
 }
 
 struct ShortcutButton: View {
     let model: SettingsModel
+    let kind: ShortcutKind
 
     var body: some View {
         let model = model
+        let kind = kind
+        let recording = model.recording == kind
         Button {
-            model.beginRecording()
+            model.beginRecording(kind)
         } label: {
-            Text(model.isRecording ? "Press keys…" : model.settings.shortcut.displayString)
+            Text(recording ? "Press keys…" : model.shortcut(kind).displayString)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.white.opacity(model.isRecording ? 1 : 0.92))
+                .foregroundStyle(Color.white.opacity(recording ? 1 : 0.92))
                 .padding(.horizontal, 12)
                 .frame(minWidth: 96, minHeight: 28)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(model.isRecording ? Color.accentColor : Color.white.opacity(0.08)))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(model.isRecording ? 0.25 : 0.14), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(recording ? Color.accentColor : Color.white.opacity(0.08)))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(recording ? 0.25 : 0.14), lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

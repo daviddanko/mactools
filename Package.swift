@@ -24,9 +24,10 @@ let package = Package(
         .target(name: "NotchPreview", dependencies: ["PreviewAPI", "MacToolsCore"]),
         .target(name: "SettingsWindow", dependencies: ["MacToolsCore"]),
         .target(name: "Gestures", dependencies: ["MacToolsCore"]),
+        .target(name: "Clipboard", dependencies: ["MacToolsCore"]),
         .executableTarget(
             name: "MacTools",
-            dependencies: ["MacToolsCore", "Imaging", "CaptureAPI", "CarbonHotkey", "ScreenCaptureKitCapture", "Overlay", "Output", "PreviewAPI", "NotchPreview", "Annotation", "ToolAPI", "StandardTools", "ActionAPI", "Editor", "SettingsWindow", "Gestures"]
+            dependencies: ["MacToolsCore", "Imaging", "CaptureAPI", "CarbonHotkey", "ScreenCaptureKitCapture", "Overlay", "Output", "PreviewAPI", "NotchPreview", "Annotation", "ToolAPI", "StandardTools", "ActionAPI", "Editor", "SettingsWindow", "Gestures", "Clipboard"]
         ),
         .testTarget(name: "MacToolsCoreTests", dependencies: ["MacToolsCore"]),
         .testTarget(name: "ImagingTests", dependencies: ["Imaging", "MacToolsCore"]),
@@ -40,5 +41,6 @@ let package = Package(
         .testTarget(name: "NotchPreviewTests", dependencies: ["NotchPreview", "PreviewAPI"]),
         .testTarget(name: "SettingsWindowTests", dependencies: ["SettingsWindow", "MacToolsCore"]),
         .testTarget(name: "GesturesTests", dependencies: ["Gestures"]),
+        .testTarget(name: "ClipboardTests", dependencies: ["Clipboard", "MacToolsCore"]),
     ]
 )

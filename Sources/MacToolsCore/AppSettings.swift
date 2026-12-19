@@ -21,6 +21,8 @@ public struct AppSettings: VersionedSettings {
     public var scrollSpeed: Int
     /// Every mouse MacTools has seen, with its own scroll direction.
     public var mice: [MouseSetting]
+    /// The clipboard history, on by default.
+    public var clipboard: ClipboardSettings
 
     public init(
         shortcut: Shortcut,
@@ -33,7 +35,8 @@ public struct AppSettings: VersionedSettings {
         windowSwitcher: Bool = false,
         smoothScroll: Bool = false,
         scrollSpeed: Int = 5,
-        mice: [MouseSetting] = []
+        mice: [MouseSetting] = [],
+        clipboard: ClipboardSettings = .defaults
     ) {
         self.shortcut = shortcut
         self.launchAtLogin = launchAtLogin
@@ -46,11 +49,12 @@ public struct AppSettings: VersionedSettings {
         self.smoothScroll = smoothScroll
         self.scrollSpeed = scrollSpeed
         self.mice = mice
+        self.clipboard = clipboard
     }
 
     private enum CodingKeys: String, CodingKey {
         case shortcut, launchAtLogin, frost, previewSeconds, showMenuBarIcon
-        case middleClick, spaceScroll, windowSwitcher, smoothScroll, mice
+        case middleClick, spaceScroll, windowSwitcher, smoothScroll, mice, clipboard
         /// Saved under a new name: the first build's `scrollSpeed` was on a
         /// coarser scale (20 px a step, now 12), so it starts again at 5.
         case scrollSpeed = "wheelSpeed"
@@ -71,7 +75,8 @@ public struct AppSettings: VersionedSettings {
             windowSwitcher: try c.decodeIfPresent(Bool.self, forKey: .windowSwitcher) ?? false,
             smoothScroll: try c.decodeIfPresent(Bool.self, forKey: .smoothScroll) ?? false,
             scrollSpeed: try c.decodeIfPresent(Int.self, forKey: .scrollSpeed) ?? 5,
-            mice: try c.decodeIfPresent([MouseSetting].self, forKey: .mice) ?? []
+            mice: try c.decodeIfPresent([MouseSetting].self, forKey: .mice) ?? [],
+            clipboard: try c.decodeIfPresent(ClipboardSettings.self, forKey: .clipboard) ?? .defaults
         )
     }
 
@@ -124,6 +129,7 @@ public struct AppSettings: VersionedSettings {
         copy.frost = min(max(frost, Self.frostRange.lowerBound), Self.frostRange.upperBound)
         copy.previewSeconds = min(max(previewSeconds, Self.previewRange.lowerBound), Self.previewRange.upperBound)
         copy.scrollSpeed = min(max(scrollSpeed, Self.scrollSpeedRange.lowerBound), Self.scrollSpeedRange.upperBound)
+        copy.clipboard = clipboard.clamped()
         return copy
     }
 }

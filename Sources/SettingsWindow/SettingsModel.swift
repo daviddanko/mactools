@@ -10,8 +10,14 @@ public final class SettingsModel {
     public static let failed = "Couldn't use that shortcut"
 
     public private(set) var settings: AppSettings
-    public private(set) var isRecording = false
+    /// The shortcut being recorded, if any.
+    public private(set) var recording: ShortcutKind?
+    public var isRecording: Bool { recording != nil }
     public private(set) var shortcutError: String?
+    /// Which shortcut `shortcutError` is about.
+    public private(set) var errorKind: ShortcutKind = .capture
+    public private(set) var clipboardCount: Int
+    public private(set) var pasteAllowed: Bool
     public private(set) var loginStatus: LoginItemStatus
     public private(set) var loginFailed = false
     public private(set) var screenRecordingAllowed: Bool
@@ -19,6 +25,8 @@ public final class SettingsModel {
     public private(set) var connectedMice: [String]
     /// The sidebar page shown; it stays as it was when Settings is reopened.
     var page: SettingsPage = .general
+    /// Asking before the clipboard history is cleared.
+    var confirmClear = false
 
     @ObservationIgnored private let host: any SettingsHost
     @ObservationIgnored private let loginItem: any LoginItem
@@ -34,6 +42,8 @@ public final class SettingsModel {
         screenRecordingAllowed = host.screenRecordingAllowed
         accessibilityAllowed = host.accessibilityAllowed
         connectedMice = host.connectedMice
+        clipboardCount = host.clipboardCount
+        pasteAllowed = host.pasteAllowed
     }
 
     /// An extra is on but can't work yet: Accessibility is off.
@@ -54,17 +64,34 @@ public final class SettingsModel {
         screenRecordingAllowed = host.screenRecordingAllowed
         accessibilityAllowed = host.accessibilityAllowed
         connectedMice = host.connectedMice
+        clipboardCount = host.clipboardCount
+        pasteAllowed = host.pasteAllowed
     }
 
-    public func beginRecording() {
+    /// The clipboard history is on but can't press ⌘V for you yet.
+    public var clipboardNeedsAccess: Bool {
+        settings.clipboard.enabled && !pasteAllowed
+    }
+
+    public func shortcut(_ kind: ShortcutKind) -> Shortcut {
+        kind == .capture ? settings.shortcut : settings.clipboard.shortcut
+    }
+
+    public func error(for kind: ShortcutKind) -> String? {
+        errorKind == kind ? shortcutError : nil
+    }
+
+    public func beginRecording(_ kind: ShortcutKind = .capture) {
+        if let recording, recording != kind { cancelRecording() }
         guard !isRecording else { return }
-        isRecording = true
+        recording = kind
+        errorKind = kind
         shortcutError = nil
-        host.suspendShortcut()
+        host.suspendShortcut(kind)
     }
 
     public func record(keyCode: UInt16, modifiers: ShortcutModifiers, isModifierKey: Bool) {
-        guard isRecording else { return }
+        guard let kind = recording else { return }
         switch ShortcutRecorder.outcome(keyCode: keyCode, modifiers: modifiers, isModifierKey: isModifierKey) {
         case .ignore:
             return
@@ -73,8 +100,8 @@ public final class SettingsModel {
         case .rejected:
             shortcutError = Self.needsModifier
         case .candidate(let shortcut):
-            isRecording = false
-            if let problem = host.setShortcut(shortcut) {
+            recording = nil
+            if let problem = host.setShortcut(shortcut, for: kind) {
                 shortcutError = switch problem {
                 case .inUse: Self.inUse
                 case .invalid: Self.needsModifier
@@ -83,14 +110,19 @@ public final class SettingsModel {
                 return
             }
             shortcutError = nil
-            update { $0.shortcut = shortcut }
+            update { s in
+                switch kind {
+                case .capture: s.shortcut = shortcut
+                case .clipboard: s.clipboard.shortcut = shortcut
+                }
+            }
         }
     }
 
     public func cancelRecording() {
-        guard isRecording else { return }
-        isRecording = false
-        host.resumeShortcut()
+        guard let kind = recording else { return }
+        recording = nil
+        host.resumeShortcut(kind)
     }
 
     public func windowClosed() {
@@ -165,6 +197,27 @@ public final class SettingsModel {
         update { $0.mice.removeAll { $0.id == id } }
     }
 
+    public func setClipboardEnabled(_ on: Bool) {
+        update { $0.clipboard.enabled = on }
+    }
+
+    public func setMoveToTop(_ on: Bool) {
+        update { $0.clipboard.moveToTop = on }
+    }
+
+    public func setPreferPlainText(_ on: Bool) {
+        update { $0.clipboard.preferPlainText = on }
+    }
+
+    public func setKeepMonths(_ months: Int) {
+        update { $0.clipboard.keepMonths = months }
+    }
+
+    public func clearClipboardHistory() {
+        host.clearClipboardHistory()
+        clipboardCount = host.clipboardCount
+    }
+
     static let appearancePane = URL(string: "x-apple.systempreferences:com.apple.Appearance-Settings.extension")!
 
     public func openAppearanceSettings() {
@@ -191,5 +244,6 @@ public final class SettingsModel {
         settings = next
         host.apply(next)
         accessibilityAllowed = host.accessibilityAllowed
+        clipboardCount = host.clipboardCount
     }
 }

@@ -23,6 +23,8 @@ public struct Shortcut: Codable, Sendable, Hashable {
     }
 
     public static let defaultCapture = Shortcut(keyCode: 19, modifiers: [.command, .shift])
+    /// ⇧⌘V.
+    public static let defaultClipboard = Shortcut(keyCode: 9, modifiers: [.command, .shift])
 
     public var isValid: Bool {
         !modifiers.isDisjoint(with: [.command, .control, .option])

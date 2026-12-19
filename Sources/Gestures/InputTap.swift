@@ -1,6 +1,7 @@
 import AppKit
 import MacToolsCore
 import CoreGraphics
+import os
 
 /// One event tap for all the extras, installed only while at least one is on.
 /// It replaces MiddleClick and the Hammerspoon script:
@@ -64,9 +65,19 @@ public final class InputTap {
             uninstall()
             return
         }
+        if next.any { Self.noteMacMouseFix(log) }
         if install() { return }
         if prompt && next != before { AccessibilityAccess.request() }
         waitForAccess()
+    }
+
+    /// Mac Mouse Fix running too handles the wheel before MacTools sees it,
+    /// which upsets ⌃ + scroll and smooth scrolling: say so in the log.
+    private static func noteMacMouseFix(_ log: Logger) {
+        let ids = ["com.nuebling.mac-mouse-fix", "com.nuebling.mac-mouse-fix.helper"]
+        if ids.contains(where: { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }) {
+            log.notice("Mac Mouse Fix is running too; quit it so it doesn't take the wheel first")
+        }
     }
 
     private func install() -> Bool {
@@ -152,7 +163,8 @@ public final class InputTap {
             if features.windowSwitcher && switcher.handle(type, event, flags: flags) { return false }
             return true
         case .scrollWheel where features.spaceScroll && flags == .maskControl:
-            let delta = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
+            smoother.stop()
+            let delta = Self.spaceDelta(event)
             if let step = gate.step(delta: delta, at: ProcessInfo.processInfo.systemUptime) {
                 Synth.keyStroke(step == .left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
             }
@@ -162,6 +174,21 @@ public final class InputTap {
         default:
             return true
         }
+    }
+
+    /// How far a ⌃ + scroll event goes, in lines (positive = up). A plain
+    /// wheel notch has it in the fixed-point field; a glide another app makes
+    /// of the notch (Mac Mouse Fix, a mouse's own driver) may come in many
+    /// small steps or in pixels only, so those count too: the gate's cooldown
+    /// still lets only one Space go by per flick.
+    static func spaceDelta(_ event: CGEvent) -> Double {
+        let fixed = event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1)
+        if abs(fixed) > SpaceScrollGate.drift { return fixed }
+        let lines = event.getIntegerValueField(.scrollWheelEventDeltaAxis1)
+        if lines != 0 { return Double(lines) }
+        let points = event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1)
+        if abs(points) >= 2 { return points.sign == .minus ? -1 : 1 }
+        return fixed
     }
 
     /// A mouse wheel's notches (not continuous, unlike a trackpad's or Magic

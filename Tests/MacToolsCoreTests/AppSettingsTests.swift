@@ -139,3 +139,37 @@ import Testing
         #expect(old.scrollSpeed == 5)
     }
 }
+
+@Suite struct ClipboardSettingsTests {
+    @Test func defaults() {
+        let c = AppSettings.defaults.clipboard
+        #expect(c.enabled)
+        #expect(c.shortcut == Shortcut(keyCode: 9, modifiers: [.command, .shift]))
+        #expect(c.shortcut.displayString == "⇧⌘V")
+        #expect(c.moveToTop)
+        #expect(!c.preferPlainText)
+        #expect(c.keepMonths == 3)
+    }
+
+    @Test func savedBeforeTheClipboardTurnsItOn() throws {
+        let old = #"{"shortcut":{"keyCode":19,"modifiers":9},"launchAtLogin":false,"frost":5,"previewSeconds":5}"#
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(old.utf8))
+        #expect(s.clipboard == .defaults)
+    }
+
+    @Test func keepIsOneToTwelveMonths() {
+        var s = AppSettings.defaults
+        s.clipboard.keepMonths = 0
+        #expect(s.clamped().clipboard.keepMonths == 1)
+        s.clipboard.keepMonths = 30
+        #expect(s.clamped().clipboard.keepMonths == 12)
+    }
+
+    @Test func cutoffIsMonthsBack() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        let cutoff = ClipboardSettings(keepMonths: 3).cutoff(now: now, calendar: calendar)
+        #expect(cutoff == calendar.date(byAdding: .month, value: -3, to: now))
+    }
+}

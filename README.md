@@ -17,7 +17,20 @@ doesn't do on its own. Needs macOS 26 or later.
   red, and no other buttons: ⌘C copies the result, ⌘S saves it as a PNG in
   Downloads, ⌘Z undoes. Select Text (or hold ⌥) copies text straight off
   the image.
-- **Private:** it works offline and saves nothing unless you press ⌘S.
+- **Private:** it works offline and saves no screenshot unless you press ⌘S.
+
+**Clipboard history** (on by default; Settings → Clipboard)
+
+- **⇧⌘V opens what you copied** (text, images, files) on the screen you're
+  working on. Type to search; ↩ pastes into the app you were in, ⇧↩ pastes
+  as plain text (or the other way round with "Prefer pasting as plain
+  text"), ⌘1–⌘9 paste the first nine, ⌘⌫ deletes an item, Esc closes.
+- **Click an image** and the panel widens to show it; click text and it
+  narrows again (Space opens and closes the selected image too).
+- **Kept for 3 months** by default (1 to 12, set in Settings), on this Mac
+  only, in ~/Library/Application Support/MacTools/Clipboard. Copies that a
+  password manager marks as private aren't kept. "Update history after
+  action" moves an item back to the top when you paste it.
 
 **Extras** (each off until you turn it on in Settings → Window Switcher or
 Mouse & Trackpad)
@@ -46,9 +59,9 @@ Mouse & Trackpad)
 - **The menu bar icon's menu** is just Capture, Settings and Quit. The icon
   can be hidden in Settings → General; open MacTools again from Applications
   or Spotlight to bring Settings back.
-- **Settings** has four pages in a sidebar: General (launch at login, the
+- **Settings** has five pages in a sidebar: General (launch at login, the
   menu bar icon, permissions), Capture (shortcut, frost, preview time),
-  Window Switcher, and Mouse & Trackpad (scrolling, speed, the mice,
+  Clipboard (shortcut, pasting, how long to keep), Window Switcher, and Mouse & Trackpad (scrolling, speed, the mice,
   middle click). A page with a missing permission has an orange dot.
 
 ## Install
@@ -69,16 +82,20 @@ To update, run the same line and replace the app.
 
 - **Screen Recording**, for screenshots. On first launch MacTools opens a
   short guide with a button to the right settings page and one to relaunch.
-- **For the extras:** on macOS 27.3 and later, allow MacTools in Privacy &
-  Security → **System & App Protection Override**; before 27.3, in
-  **Accessibility**. The extras start by themselves once allowed. With every
-  extra off, MacTools reads no input at all.
+- **For the extras and pasting from the clipboard history:** on macOS 27.3
+  and later, allow MacTools in Privacy & Security → **System & App
+  Protection Override**; before 27.3, in **Accessibility**. The extras start
+  by themselves once allowed. Without it, the history still copies the item
+  you pick, for you to paste with ⌘V. With every extra off, MacTools reads
+  no input at all.
 
 ## Keys
 
 | Key | Does |
 |---|---|
 | ⇧⌘2 | Capture (changeable in Settings) |
+| ⇧⌘V | Clipboard history (changeable in Settings) |
+| ↩ · ⇧↩ · ⌘1–⌘9 | In the history: paste · paste the other way · paste one of the first nine |
 | ⌘Tab · ⇧⌘Tab | Next · previous window (extra) |
 | ⌘C · ⌘S · ⌘W | Copy and close · Save to Downloads and close · Discard |
 | ⌥ (hold) | Select text |

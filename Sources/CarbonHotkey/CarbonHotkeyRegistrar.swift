@@ -8,22 +8,38 @@ private func carbonHotKeyHandler(_ next: EventHandlerCallRef?, _ event: EventRef
     var id = EventHotKeyID()
     let status = GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
     guard status == noErr, id.signature == hotKeySignature else { return OSStatus(eventNotHandledErr) }
+    let number = id.id
     MainActor.assumeIsolated {
-        CarbonHotkeyRegistrar.current?.fire()
+        CarbonHotkeyRegistrar.registrar(number)?.fire()
     }
     return noErr
 }
 
+/// One global shortcut. Each registrar has its own number, so MacTools can
+/// hold several (capture and the clipboard history) through one handler.
 @MainActor
 public final class CarbonHotkeyRegistrar: HotkeyRegistrar {
-    nonisolated(unsafe) static weak var current: CarbonHotkeyRegistrar?
+    private final class Weak {
+        weak var value: CarbonHotkeyRegistrar?
+        init(_ value: CarbonHotkeyRegistrar) { self.value = value }
+    }
 
-    private var eventHandler: EventHandlerRef?
+    nonisolated(unsafe) private static var registrars: [UInt32: Weak] = [:]
+    nonisolated(unsafe) private static var eventHandler: EventHandlerRef?
+
+    static func registrar(_ number: UInt32) -> CarbonHotkeyRegistrar? {
+        registrars[number]?.value
+    }
+
+    private let number: UInt32
     private var hotKey: EventHotKeyRef?
     private var registered: Shortcut?
     private var handler: (@MainActor () -> Void)?
 
-    public init() {}
+    /// `number` tells this shortcut from the others; each registrar needs its own.
+    public init(number: UInt32 = 1) {
+        self.number = number
+    }
 
     nonisolated public static func carbonModifiers(_ modifiers: ShortcutModifiers) -> UInt32 {
         var result = 0
@@ -44,12 +60,12 @@ public final class CarbonHotkeyRegistrar: HotkeyRegistrar {
             try registerHotKey(shortcut)
             registered = shortcut
             self.handler = handler
-            Self.current = self
+            Self.registrars[number] = Weak(self)
         } catch {
             if let previous, let previousHandler, (try? registerHotKey(previous)) != nil {
                 registered = previous
                 self.handler = previousHandler
-                Self.current = self
+                Self.registrars[number] = Weak(self)
             }
             throw error
         }
@@ -69,15 +85,17 @@ public final class CarbonHotkeyRegistrar: HotkeyRegistrar {
     }
 
     private func installHandlerIfNeeded() throws {
-        guard eventHandler == nil else { return }
+        guard Self.eventHandler == nil else { return }
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
-        let status = InstallEventHandler(GetApplicationEventTarget(), carbonHotKeyHandler, 1, &spec, nil, &eventHandler)
+        var handler: EventHandlerRef?
+        let status = InstallEventHandler(GetApplicationEventTarget(), carbonHotKeyHandler, 1, &spec, nil, &handler)
         guard status == noErr else { throw HotkeyError.failed(status) }
+        Self.eventHandler = handler
     }
 
     private func registerHotKey(_ shortcut: Shortcut) throws {
         var ref: EventHotKeyRef?
-        let id = EventHotKeyID(signature: hotKeySignature, id: 1)
+        let id = EventHotKeyID(signature: hotKeySignature, id: number)
         let status = RegisterEventHotKey(UInt32(shortcut.keyCode), Self.carbonModifiers(shortcut.modifiers), id, GetApplicationEventTarget(), 0, &ref)
         if status == OSStatus(eventHotKeyExistsErr) { throw HotkeyError.alreadyInUse }
         guard status == noErr, let ref else { throw HotkeyError.failed(status) }
