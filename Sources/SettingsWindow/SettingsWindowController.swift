@@ -85,7 +85,7 @@ public final class SettingsWindowController {
     }
 
     private func makeWindow() -> SettingsPanel {
-        let host = NSHostingView(rootView: SettingsView(model: model) { [weak self] in self?.close() })
+        let host = NSHostingView(rootView: SettingsView(model: model))
         let window = Self.glassPanel(hosting: host, width: Self.width)
         window.model = model
         window.onClose = { [weak self] in self?.close() }
@@ -109,6 +109,9 @@ public final class SettingsWindowController {
 
     static func glassPanel<Content: View>(hosting host: NSHostingView<Content>, width: CGFloat) -> SettingsPanel {
         host.sizingOptions = [.intrinsicContentSize]
+        // The page runs up under the see-through title bar; its own header
+        // leaves the room for the window buttons.
+        host.safeAreaRegions = []
         let size = CGSize(width: width, height: host.fittingSize.height)
         let window = SettingsPanel(size: size)
         let bounds = CGRect(origin: .zero, size: size)
@@ -143,7 +146,7 @@ public final class SettingsWindowController {
         if window.isVisible, let visible = window.screen?.visibleFrame, origin.y < visible.minY + Self.screenMargin {
             origin.y = visible.minY + Self.screenMargin
         }
-        window.setFrame(CGRect(origin: origin, size: CGSize(width: frame.width, height: height)), display: true, animate: window.isVisible)
+        window.setFrame(CGRect(origin: origin, size: CGSize(width: frame.width, height: height)), display: true, animate: window.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
     }
 
     private static let screenMargin: CGFloat = 12

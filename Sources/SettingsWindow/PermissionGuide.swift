@@ -60,8 +60,7 @@ public final class PermissionGuideController {
     private func makeWindow() -> SettingsPanel {
         let view = PermissionGuideView(
             onOpenSettings: { [weak self] in self?.openSettings() },
-            onRelaunch: { [weak self] in self?.relaunch() },
-            onClose: { [weak self] in self?.close() }
+            onRelaunch: { [weak self] in self?.relaunch() }
         )
         let window = SettingsWindowController.glassPanel(hosting: NSHostingView(rootView: view), width: PermissionGuideView.width)
         window.onClose = { [weak self] in self?.close() }
@@ -82,19 +81,16 @@ struct PermissionGuideView: View {
     static let width: CGFloat = 440
     let onOpenSettings: @MainActor () -> Void
     let onRelaunch: @MainActor () -> Void
-    let onClose: @MainActor () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                CloseButton(action: onClose)
-                Text("Allow Screen Recording")
-                    .font(.system(size: 14, weight: .semibold))
-                Spacer()
-            }
-            .padding(.horizontal, 18)
-            .frame(height: 60)
-            .dragsWindow()
+            // The window's own buttons sit at the left of this line.
+            Text("Allow Screen Recording")
+                .font(.system(size: 14, weight: .semibold))
+                .padding(.leading, 92)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: SettingsView.headerHeight)
+                .dragsWindow()
 
             SettingsHelp(text: "MacTools needs it to see the screen when you capture. It records nothing in the background and sends nothing anywhere.")
                 .padding(.horizontal, 22)
@@ -113,17 +109,16 @@ struct PermissionGuideView: View {
                         .controlSize(.small)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.06)))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.primary.opacity(0.06)))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
             .padding(.horizontal, 14)
             .padding(.bottom, 18)
         }
         .font(.system(size: 13))
-        .foregroundStyle(Color.white.opacity(0.92))
+        .foregroundStyle(Color.primary.opacity(0.92))
         .frame(width: Self.width, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
         .background(PanelStyle.fill)
-        .environment(\.colorScheme, .dark)
     }
 }
 
@@ -138,7 +133,7 @@ struct GuideStep<Trailing: View>: View {
                 Text("\(number)")
                     .font(.system(size: 12, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(Color.white.opacity(0.5))
+                    .foregroundStyle(Color.primary.opacity(0.5))
                 Text(text)
                     .fixedSize(horizontal: false, vertical: true)
             }

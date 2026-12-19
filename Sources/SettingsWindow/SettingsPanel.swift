@@ -1,13 +1,24 @@
 import AppKit
 import MacToolsCore
 
+/// Settings and the screen recording guide: a titled window whose title bar
+/// is see-through and holds only macOS's own window buttons, over a page that
+/// fills the window, as System Settings does. It follows Light or Dark Mode.
 @MainActor
 final class SettingsPanel: NSWindow {
     var model: SettingsModel?
     var onClose: (@MainActor () -> Void)?
 
     init(size: CGSize) {
-        super.init(contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
+        // Only closable: the yellow and green buttons show dimmed.
+        super.init(contentRect: CGRect(origin: .zero, size: size), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+        titleVisibility = .hidden
+        titlebarAppearsTransparent = true
+        titlebarSeparatorStyle = .none
+        // An empty unified toolbar makes the title bar 52 pt tall, so the
+        // buttons sit in the middle of the page's 52 pt header.
+        toolbar = NSToolbar(identifier: "MacToolsSettings")
+        toolbarStyle = .unified
         isOpaque = false
         backgroundColor = .clear
         hasShadow = false
@@ -15,7 +26,12 @@ final class SettingsPanel: NSWindow {
         isReleasedWhenClosed = false
         animationBehavior = .none
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        appearance = NSAppearance(named: .darkAqua)
+    }
+
+    /// The red button, File → Close and ⌘W all go through the controller,
+    /// which hides the window instead of closing it.
+    override func performClose(_ sender: Any?) {
+        onClose?()
     }
 
     override var canBecomeKey: Bool { true }

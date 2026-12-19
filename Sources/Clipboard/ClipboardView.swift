@@ -16,8 +16,11 @@ struct ClipboardView: View {
     static let previewWidth: CGFloat = 460
     static let height: CGFloat = 540
 
-    /// As Settings: dark grey over the glass, so it reads on any wallpaper.
-    static let fill = Color(red: 0.115, green: 0.115, blue: 0.125).opacity(0.88)
+    /// As Settings in Dark Mode: dark grey over the glass, so it reads on any
+    /// wallpaper; solid with Reduce Transparency on.
+    static let fill = Color(nsColor: NSColor(name: nil) { _ in
+        NSColor(srgbRed: 0.115, green: 0.115, blue: 0.125, alpha: NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency ? 1 : 0.88)
+    })
 
     var body: some View {
         HStack(spacing: 0) {
@@ -261,11 +264,12 @@ private struct CloseDot: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: 8, weight: .bold))
-                .foregroundStyle(Color.white.opacity(0.75))
-                .frame(width: 22, height: 22)
-                .background(Circle().fill(Color.white.opacity(0.14)))
-                .contentShape(Circle())
+                .font(.system(size: 7, weight: .bold))
+                .foregroundStyle(Color.white.opacity(0.8))
+                .frame(width: 16, height: 16)
+                .background(Circle().fill(Color.white.opacity(0.18)))
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

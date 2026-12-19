@@ -219,7 +219,8 @@ public final class ClipboardController {
         if let visible = panel.screen?.visibleFrame, frame.maxX > visible.maxX - 12 {
             frame.origin.x = max(visible.minX + 12, visible.maxX - 12 - width)
         }
-        panel.setFrame(frame, display: true, animate: animate && panel.isVisible)
+        let motion = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        panel.setFrame(frame, display: true, animate: animate && motion && panel.isVisible)
     }
 
     private func center(_ panel: NSPanel, on screen: NSScreen?) {

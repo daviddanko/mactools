@@ -17,7 +17,13 @@ A clipboard history.
   3 by default) and Clear History. Passwords that apps mark as private are
   never kept.
 - **Esc** closes the whole history, also while an image is open.
-- **Close buttons** are a quiet grey again instead of red.
+- **Settings** has macOS's own window buttons at the top of the sidebar, and
+  follows Light or Dark Mode: light grey in Light Mode, the dark grey as
+  before in Dark Mode. The screen recording guide does the same.
+- **Close buttons** elsewhere (editor, clipboard, notch preview) are a small
+  quiet grey dot instead of red.
+- **Reduce Transparency** makes Settings and the clipboard history solid;
+  **Reduce Motion** stops their resize animations.
 - **⌃ + scroll:** spinning the wheel runs through the Spaces again instead
   of stopping 0.4 s at each one.
 

@@ -1,12 +1,26 @@
+import AppKit
 import MacToolsCore
 import SwiftUI
 
-/// The panels' own colour over their Liquid Glass: a dark grey that lets only
-/// a hint of what's behind through, as in System Settings, so text stays
-/// easy to read on any wallpaper. The glass shows at the edges.
+/// The panels' own colour over their Liquid Glass: in Dark Mode a dark grey,
+/// in Light Mode a light one, that lets only a hint of what's behind through,
+/// as in System Settings, so text stays easy to read on any wallpaper. With
+/// Reduce Transparency on it is solid. (Read from NSWorkspace, not SwiftUI's
+/// environment: the Command Line Tools have no SwiftUI macro plugins.)
 enum PanelStyle {
-    static let fill = Color(red: 0.115, green: 0.115, blue: 0.125).opacity(0.88)
-    static let sidebar = Color.black.opacity(0.14)
+    static let fill = Color(nsColor: NSColor(name: nil) { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let alpha: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency ? 1 : 0.88
+        return dark
+            ? NSColor(srgbRed: 0.115, green: 0.115, blue: 0.125, alpha: alpha)
+            : NSColor(srgbRed: 0.955, green: 0.955, blue: 0.96, alpha: alpha)
+    })
+
+    static let sidebar = Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor.black.withAlphaComponent(0.14)
+            : NSColor.black.withAlphaComponent(0.035)
+    })
 }
 
 /// The pages in the sidebar.
@@ -47,11 +61,10 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 }
 
 /// A Liquid Glass panel with a sidebar of pages, as in System Settings: the
-/// sidebar keeps the close button and the version, the page scrolls on its own
-/// when it's taller than the window.
+/// window's own buttons sit at the top of the sidebar, the version at its
+/// foot; the page scrolls on its own when it's taller than the window.
 struct SettingsView: View {
     let model: SettingsModel
-    let onClose: @MainActor () -> Void
 
     /// The page shown, kept in the model: `@State` is a macro in this SDK, and
     /// the Command Line Tools that build MacTools have no plugin for it.
@@ -59,7 +72,9 @@ struct SettingsView: View {
 
     static let sidebarWidth: CGFloat = 206
     static let height: CGFloat = 500
-    static let headerHeight: CGFloat = 60
+    /// As tall as the title bar with its toolbar, so the window buttons sit
+    /// in the middle of it.
+    static let headerHeight: CGFloat = 52
 
     /// From macOS 27.3 the extras are allowed under System & App Protection
     /// Override, no longer Accessibility.
@@ -71,29 +86,24 @@ struct SettingsView: View {
         HStack(spacing: 0) {
             sidebar
             Rectangle()
-                .fill(Color.white.opacity(0.08))
+                .fill(Color.primary.opacity(0.08))
                 .frame(width: 0.5)
             content
         }
         .font(.system(size: 13))
-        .foregroundStyle(Color.white.opacity(0.92))
+        .foregroundStyle(Color.primary.opacity(0.92))
         .frame(width: SettingsWindowController.width)
         .frame(minHeight: 0, idealHeight: Self.height, maxHeight: .infinity, alignment: .top)
         .background(PanelStyle.fill)
-        .environment(\.colorScheme, .dark)
     }
 
     // MARK: - Sidebar
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 12) {
-                CloseButton(action: onClose)
-                Text("MacTools")
-                    .font(.system(size: 14, weight: .semibold))
-            }
-            .padding(.horizontal, 18)
-            .frame(height: Self.headerHeight)
+            // Room for the window's own buttons.
+            Color.clear
+                .frame(height: Self.headerHeight)
 
             ForEach(SettingsPage.allCases) { item in
                 SidebarItem(page: item, selected: item == page, warning: warns(item)) { model.page = item }
@@ -102,9 +112,9 @@ struct SettingsView: View {
 
             Spacer(minLength: 0)
 
-            Text("Version \(model.version)")
+            Text("MacTools \(model.version)")
                 .font(.system(size: 11))
-                .foregroundStyle(Color.white.opacity(0.4))
+                .foregroundStyle(Color.primary.opacity(0.4))
                 .padding(.horizontal, 20)
                 .padding(.bottom, 18)
         }
@@ -399,12 +409,12 @@ struct SidebarItem: View {
             HStack(spacing: 10) {
                 Image(systemName: page.symbol)
                     .font(.system(size: 11.5, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Color.white)  // on the coloured tile in both modes
                     .frame(width: 24, height: 24)
                     .background(RoundedRectangle(cornerRadius: 6.5, style: .continuous).fill(page.tint.gradient))
                 Text(page.title)
                     .font(.system(size: 13, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(Color.white.opacity(selected ? 1 : 0.85))
+                    .foregroundStyle(Color.primary.opacity(selected ? 1 : 0.85))
                 Spacer(minLength: 0)
                 if warning {
                     Circle()
@@ -414,7 +424,7 @@ struct SidebarItem: View {
             }
             .padding(.horizontal, 8)
             .frame(height: 36)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Color.white.opacity(0.13) : Color.clear))
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Color.primary.opacity(0.13) : Color.clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -474,22 +484,6 @@ struct AccessBanner: View {
     }
 }
 
-struct CloseButton: View {
-    let action: @MainActor () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            CloseMark()
-                .stroke(Color.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.8, lineCap: .round))
-                .frame(width: 8, height: 8)
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(Color.white.opacity(0.14)))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 extension View {
     /// Lets this view's empty space drag the window, also on the click that
     /// brings an inactive window forward. Controls on top keep their clicks.
@@ -502,17 +496,6 @@ extension View {
                 .gesture(WindowDragGesture())
                 .allowsWindowActivationEvents(true)
         )
-    }
-}
-
-struct CloseMark: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        return path
     }
 }
 
@@ -530,8 +513,8 @@ struct SettingsSection<Content: View>: View {
             VStack(spacing: 0) {
                 content
             }
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.07)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.primary.opacity(0.07)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
             if let footer {
                 SettingsHelp(text: footer)
                     .padding(.horizontal, 8)
@@ -546,7 +529,7 @@ struct SectionTitle: View {
     var body: some View {
         Text(text)
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Color.white.opacity(0.55))
+            .foregroundStyle(Color.primary.opacity(0.55))
             .padding(.horizontal, 8)
     }
 }
@@ -580,7 +563,7 @@ struct HiddenMiceMenu: View {
                 }
                 Image(systemName: "ellipsis.circle")
             }
-            .foregroundStyle(Color.white.opacity(0.6))
+            .foregroundStyle(Color.primary.opacity(0.6))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
@@ -608,7 +591,7 @@ struct SettingsRow<Leading: View, Trailing: View>: View {
 struct SettingsDivider: View {
     var body: some View {
         Rectangle()
-            .fill(Color.white.opacity(0.08))
+            .fill(Color.primary.opacity(0.08))
             .frame(height: 0.5)
             .padding(.horizontal, 14)
     }
@@ -620,7 +603,7 @@ struct SettingsHelp: View {
     var body: some View {
         Text(text)
             .font(.system(size: 11.5))
-            .foregroundStyle(Color.white.opacity(0.5))
+            .foregroundStyle(Color.primary.opacity(0.5))
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -659,11 +642,11 @@ struct ShortcutButton: View {
         } label: {
             Text(recording ? "Press keys…" : model.shortcut(kind).displayString)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.white.opacity(recording ? 1 : 0.92))
+                .foregroundStyle(recording ? Color.white : Color.primary.opacity(0.92))
                 .padding(.horizontal, 12)
                 .frame(minWidth: 96, minHeight: 28)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(recording ? Color.accentColor : Color.white.opacity(0.08)))
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.white.opacity(recording ? 0.25 : 0.14), lineWidth: 1))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(recording ? Color.accentColor : Color.primary.opacity(0.08)))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(recording ? Color.white.opacity(0.25) : Color.primary.opacity(0.14), lineWidth: 1))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -704,7 +687,7 @@ struct MouseRow: View {
                 Text(mouse.name)
                 HStack(spacing: 5) {
                     Circle()
-                        .fill(connected ? Color.green : Color.white.opacity(0.3))
+                        .fill(connected ? Color.green : Color.primary.opacity(0.3))
                         .frame(width: 6, height: 6)
                     SettingsHelp(text: connected ? "Connected" : "Not connected")
                 }
@@ -721,7 +704,7 @@ struct MouseRow: View {
                     }
                 } label: {
                     Image(systemName: "ellipsis")
-                        .foregroundStyle(Color.white.opacity(0.6))
+                        .foregroundStyle(Color.primary.opacity(0.6))
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
