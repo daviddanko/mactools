@@ -3,10 +3,11 @@ import Foundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// MacTools: three blades fanned from one pivot on a midnight tile: the
-/// back one blue, the middle one white, the front one amber. The
-/// design is on a 100-unit grid with y pointing down; the tile is 10…90.
-/// .github/icon.svg draws the same for the README: change both together.
+/// MacTools: three blades fanned from one pivot on a graphite tile: the
+/// back one blue, the middle one white, the front one pink, all flat, with
+/// no gradients or shadows. The design is on a 100-unit grid with y pointing
+/// down; the tile is 10…90. .github/icon.svg draws the same for the README:
+/// change both together.
 let pivot = CGPoint(x: 32, y: 70)
 let blade = CGRect(x: 27.5, y: 26, width: 9, height: 44)
 let bladeAngles: [CGFloat] = [10, 40, 70]
@@ -33,46 +34,25 @@ func drawIcon(pixels: Int) -> CGImage? {
     let radius: CGFloat = 80 * 0.2237
     let shape = CGPath(roundedRect: body, cornerWidth: radius, cornerHeight: radius, transform: nil)
 
-    context.saveGState()
     context.addPath(shape)
-    context.clip()
-    let tile = CGGradient(colorsSpace: space, colors: [color(0x22345a), color(0x0c1426)] as CFArray, locations: [0, 1])!
-    context.drawLinearGradient(tile, start: CGPoint(x: 50, y: 10), end: CGPoint(x: 50, y: 90), options: [])
-    context.restoreGState()
-
-    let edge: CGFloat = 0.8
-    context.addPath(CGPath(roundedRect: body.insetBy(dx: edge / 2, dy: edge / 2), cornerWidth: radius - edge / 2, cornerHeight: radius - edge / 2, transform: nil))
-    context.setStrokeColor(color(0xffffff, 0.16))
-    context.setLineWidth(edge)
-    context.strokePath()
+    context.setFillColor(color(0x26282d))
+    context.fillPath()
 
     let bladePath = CGPath(roundedRect: blade, cornerWidth: blade.width / 2, cornerHeight: blade.width / 2, transform: nil)
-    let blue = CGGradient(colorsSpace: space, colors: [color(0x8cc0ff), color(0x3d7dff)] as CFArray, locations: [0, 1])!
-    let amber = CGGradient(colorsSpace: space, colors: [color(0xffd36b), color(0xff9a1a)] as CFArray, locations: [0, 1])!
-    for (index, angle) in bladeAngles.enumerated() {
+    let bladeColors: [UInt32] = [0x5b97ff, 0xffffff, 0xf2648f]
+    for (angle, hex) in zip(bladeAngles, bladeColors) {
         context.saveGState()
         context.translateBy(x: pivot.x, y: pivot.y)
         context.rotate(by: angle * .pi / 180)
         context.translateBy(x: -pivot.x, y: -pivot.y)
-        context.setShadow(offset: CGSize(width: 0, height: 0.6), blur: 2, color: color(0x000000, 0.3))
         context.addPath(bladePath)
-        if index == 1 {
-            context.setFillColor(color(0xffffff, 0.72))
-            context.fillPath()
-        } else {
-            let gradient = index == 0 ? blue : amber
-            context.setFillColor(color(index == 0 ? 0x3d7dff : 0xff9a1a))
-            context.fillPath()
-            context.setShadow(offset: .zero, blur: 0, color: nil)
-            context.addPath(bladePath)
-            context.clip()
-            context.drawLinearGradient(gradient, start: CGPoint(x: blade.midX, y: blade.minY), end: CGPoint(x: blade.midX, y: blade.maxY), options: [])
-        }
+        context.setFillColor(color(hex))
+        context.fillPath()
         context.restoreGState()
     }
 
     let pin = CGRect(x: pivot.x - 5.5, y: pivot.y - 5.5, width: 11, height: 11)
-    context.setFillColor(color(0x0c1426))
+    context.setFillColor(color(0x26282d))
     context.fillEllipse(in: pin)
     context.setStrokeColor(color(0xffffff))
     context.setLineWidth(2.2)

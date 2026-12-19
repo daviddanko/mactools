@@ -24,9 +24,9 @@ Window snapping, as on Windows.
   from 60; quick notches up to twice that, timed as it does; and flicks in a
   row speed up further, as its fast scroll does.
 - **Settings has a Dock icon** while it's open, as Mac Mouse Fix does, and
-  ⌘Q there quits MacTools.
-- **A new colour for the icon:** the same three blades on a midnight tile,
-  one blue, one white and one amber.
+  ⌘Q there quits MacTools. Closing Settings takes the icon away again.
+- **A new look for the icon:** the same three blades, now flat, on a
+  graphite tile: one blue, one white and one pink.
 
 ## 1.2
 

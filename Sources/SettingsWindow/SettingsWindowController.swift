@@ -74,9 +74,17 @@ public final class SettingsWindowController {
         model.windowClosed()
         window.orderOut(nil)
         window.level = .normal
-        NSApp.setActivationPolicy(.accessory)
         if !othersOpen() {
             NSApp.hide(nil)
+        }
+        // Back to no Dock icon. Switching while MacTools is still the active
+        // app can leave the icon in the Dock until it next loses focus, so
+        // switch once the hide has gone through, unless Settings came back.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            MainActor.assumeIsolated {
+                guard self?.isVisible != true else { return }
+                NSApp.setActivationPolicy(.accessory)
+            }
         }
         log.info("Settings closed")
     }
