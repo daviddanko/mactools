@@ -29,7 +29,8 @@ doesn't do on its own. Needs macOS 26 or later.
   pastes into the app you were in, ⇧↩ pastes as plain text (or the other
   way round with "Prefer pasting as plain text"), a double-click pastes as
   plain text, ⌘⌫ deletes a word of the search, Esc closes. Delete an item
-  from its right-click menu. Tap ⌥ to select text in the opened item: the
+  from its right-click menu. Hold ⌥ and the panel goes solid while you do;
+  tap ⌥ to select text in the opened item: the
   panel goes solid, the pointer becomes an I-beam and letting go of the mouse
   copies what you selected; tap ⌥ again
   or press Esc to leave.

@@ -29,7 +29,8 @@ Window snapping, as on Windows.
   graphite tile: one blue, one white and one pink.
 - **Clipboard history:** ⌘⌫ (or ⌥⌫) deletes a word of the search; items
   are deleted only from the right-click menu, where Delete is red. The
-  ⌘1–⌘9 shortcuts are gone. **Tap ⌥** to select text in the opened item:
+  ⌘1–⌘9 shortcuts are gone. **Hold ⌥** and the panel goes solid, to read
+  it. **Tap ⌥** to select text in the opened item:
   the panel goes solid, the pointer becomes an I-beam, and letting go of
   the mouse copies the selection.
 

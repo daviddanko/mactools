@@ -229,6 +229,7 @@ public final class ClipboardController {
         panel.onKey = { [weak self] key in self?.handle(key) }
         panel.onResign = { [weak self] in self?.close() }
         panel.onMouseUp = { [weak self] in self?.copySelection() }
+        panel.onOption = { [weak self] held in self?.model.optionHeld = held }
         panel.onRightClick = { [weak self] event in self?.showMenu(for: event) ?? false }
         return panel
     }

@@ -46,11 +46,11 @@ struct ClipboardView: View {
         .frame(height: Self.height)
         .font(.system(size: 13))
         .foregroundStyle(Color.primary.opacity(0.92))
-        .background(model.textMode ? Self.solid : Self.fill)
+        .background(model.textMode || model.optionHeld ? Self.solid : Self.fill)
         .pointerStyle(model.textMode ? .horizontalText : nil)
     }
 
-    /// The fill with nothing showing through, for text mode.
+    /// The fill with nothing showing through: in text mode, and while ⌥ is held.
     static let solid = Color(nsColor: NSColor(name: nil) { appearance in
         appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             ? NSColor(srgbRed: 0.115, green: 0.115, blue: 0.125, alpha: 1)

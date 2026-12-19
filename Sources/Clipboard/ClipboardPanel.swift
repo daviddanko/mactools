@@ -12,6 +12,8 @@ final class ClipboardPanel: NSPanel {
     }
 
     var onKey: (@MainActor (Key) -> Void)?
+    /// Option went down or up.
+    var onOption: (@MainActor (Bool) -> Void)?
     /// A right-click (or Control-click) in the panel; true if a menu was shown.
     var onRightClick: (@MainActor (NSEvent) -> Bool)?
     /// A click or drag in the panel has ended.
@@ -69,6 +71,7 @@ final class ClipboardPanel: NSPanel {
             // A tap of Option on its own (down and up, nothing in between)
             // switches text mode, so ⌥⌫ and ⌥-clicks don't.
             let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
+            onOption?(mods.contains(.option))
             if mods == .option {
                 optionAlone = true
             } else {

@@ -17,6 +17,8 @@ final class ClipboardModel {
     /// Tapping Option: the panel goes solid and the pointer an I-beam, for
     /// selecting text in the opened item and copying it with ⌘C.
     private(set) var textMode = false
+    /// Option is held: the panel goes solid while it is, to read the text.
+    var optionHeld = false
     /// Briefly true after text mode copied a selection.
     private(set) var copied = false
     @ObservationIgnored private var copiedTask: Task<Void, Never>?
@@ -49,6 +51,7 @@ final class ClipboardModel {
     func reset() {
         query = ""
         textMode = false
+        optionHeld = false
         refilter(keepSelection: false)
         setPreview(nil)
     }

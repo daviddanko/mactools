@@ -54,7 +54,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .general: Color(white: 0.52)
         case .capture: .blue
         case .clipboard: .green
-        case .switcher: .teal
+        case .switcher: .red
         case .mouse: .orange
         }
     }
