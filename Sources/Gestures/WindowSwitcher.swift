@@ -162,12 +162,12 @@ final class WindowSwitcher {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         let host = NSHostingView(rootView: SwitcherView(model: model))
         host.sizingOptions = [.intrinsicContentSize]
-        // Liquid Glass, like macOS's own panel: what's behind shows through,
-        // blurred and darkened.
+        // Liquid Glass, like macOS's own panel, with no tint of its own, so it
+        // is as clear or as frosted as the Liquid Glass slider in System
+        // Settings → Appearance makes it.
         let bounds = panel.contentLayoutRect
         let glass = NSGlassEffectView(frame: bounds)
         glass.cornerRadius = SwitcherView.panelRadius
-        glass.tintColor = NSColor.black.withAlphaComponent(SwitcherView.glassTint)
         glass.autoresizingMask = [.width, .height]
         host.frame = bounds
         host.autoresizingMask = [.width, .height]
@@ -329,10 +329,8 @@ final class SwitcherModel {
 struct SwitcherView: View {
     let model: SwitcherModel
 
-    /// The panel is Liquid Glass (set up in `WindowSwitcher.makePanel`), darkened
-    /// with a black tint so it reads like macOS's own: dark, with what's behind
-    /// it showing through blurred.
-    static let glassTint: CGFloat = 0.35
+    /// The panel is plain Liquid Glass in dark appearance (set up in
+    /// `WindowSwitcher.makePanel`); macOS's Liquid Glass slider sets how clear it is.
     static let highlight = Color.white.opacity(0.22)
     static let highlightRadius: CGFloat = 32
     static let panelRadius: CGFloat = 56
@@ -395,7 +393,7 @@ struct SwitcherView: View {
                 Self.textWidth(window.app, .systemFont(ofSize: 11, weight: .semibold)),
                 showsTitle ? Self.textWidth(window.title, .systemFont(ofSize: 10.5)) : 0
             )
-            let width = min(text, SwitcherStrip.labelWidth, strip.width - 2 * SwitcherStrip.padding)
+            let width = min(text, strip.labelRoom(index: index))
             VStack(spacing: 1) {
                 Text(window.app)
                     .font(.system(size: 11, weight: .semibold))
@@ -410,7 +408,7 @@ struct SwitcherView: View {
             .truncationMode(.middle)
             .frame(width: width)
             // The name's capitals are centred 13 pt under the highlight, as measured.
-            .offset(x: strip.labelCenter(index: index, label: width) - width / 2, y: 6.5)
+            .offset(x: strip.labelCenter(index: index) - width / 2, y: 6.5)
         }
     }
 

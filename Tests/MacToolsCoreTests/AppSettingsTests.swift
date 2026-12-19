@@ -98,6 +98,21 @@ import Testing
         #expect(!s.reversesScroll(connected: ["unknown"]))
     }
 
+    @Test func aHiddenDeviceNeverDecides() throws {
+        var s = AppSettings.defaults
+        s.mice = [
+            MouseSetting(id: "M", name: "Mouse", reverse: true),
+            MouseSetting(id: "K", name: "Keyboard", reverse: false, hidden: true),
+        ]
+        #expect(s.reversesScroll(connected: ["M", "K"]), "the keyboard came last but is hidden")
+        #expect(!s.reversesScroll(connected: ["K"]))
+        s.mice[1].reverse = true
+        s.mice[0].reverse = false
+        #expect(!s.anyExtra, "reverse on a hidden device needs nothing")
+        let old = try JSONDecoder().decode(MouseSetting.self, from: Data(#"{"id":"A","name":"A","reverse":true}"#.utf8))
+        #expect(!old.hidden && old.reverses)
+    }
+
     @Test func scrollSettingsRoundTripAndDefaultOff() throws {
         #expect(!AppSettings.defaults.smoothScroll && AppSettings.defaults.mice.isEmpty)
         var s = AppSettings.defaults
@@ -116,7 +131,8 @@ import Testing
         s.scrollSpeed = 0
         #expect(s.clamped().scrollSpeed == 1)
         var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(AppSettings.defaults)) as! [String: Any]
-        json["scrollSpeed"] = nil
+        json["wheelSpeed"] = nil
+        json["scrollSpeed"] = 9 // the first build's coarser scale, not carried over
         let old = try JSONDecoder().decode(AppSettings.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(old.scrollSpeed == 5)
     }

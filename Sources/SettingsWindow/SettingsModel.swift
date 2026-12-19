@@ -38,6 +38,8 @@ public final class SettingsModel {
         settings.anyExtra && !accessibilityAllowed
     }
 
+    public var version: String { build.displayString }
+
     public var footer: String {
         "MacTools \(build.displayString) · Screen Recording: \(screenRecordingAllowed ? "allowed" : "not allowed")"
     }
@@ -139,6 +141,18 @@ public final class SettingsModel {
     public func setReverse(_ on: Bool, mouse id: String) {
         update { s in
             if let i = s.mice.firstIndex(where: { $0.id == id }) { s.mice[i].reverse = on }
+        }
+    }
+
+    public func setHidden(_ hidden: Bool, mouse id: String) {
+        update { s in
+            if let i = s.mice.firstIndex(where: { $0.id == id }) { s.mice[i].hidden = hidden }
+        }
+    }
+
+    public func showAllMice() {
+        update { s in
+            for i in s.mice.indices { s.mice[i].hidden = false }
         }
     }
 

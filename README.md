@@ -17,20 +17,26 @@ doesn't do on its own. Needs macOS 26 or later.
   the image.
 - **Private:** it works offline and saves nothing unless you press ⌘S.
 
-**Extras** (each off until you turn it on in Settings → Extras)
+**Extras** (each off until you turn it on in Settings → Window Switcher or
+Mouse & Trackpad)
 
 - **⌘Tab shows every window**, not just every app: two VS Code windows are
   two icons. It looks like macOS's own switcher; the app's name shows under
   the selected icon, plus the window title when that app has several windows.
   A quick ⌘Tab jumps back to the previous window without showing the panel.
+  The glass is as clear as the Liquid Glass slider in System Settings →
+  Appearance makes it.
 - **Three-finger middle click** on the trackpad.
 - **⌃ + scroll switches Spaces**, one Space per notch.
-- **Smooth scrolling** for a mouse wheel: each notch glides instead of
-  jumping, and fast spins speed up. A speed slider sets how far one notch
-  goes. The trackpad is unchanged.
+- **Smooth scrolling** for a mouse wheel, modelled on Mac Mouse Fix's
+  default: each notch glides 60 px instead of jumping, up to twice that when
+  you spin fast, and goes as far in every app. A speed slider (1–10) sets the
+  distance. The trackpad is unchanged.
 - **Reverse scrolling per mouse:** every mouse you connect is listed in
-  Settings, each with its own switch, and the one connected decides. The
-  trackpad keeps macOS's Natural Scrolling setting.
+  Settings, each with its own switch, and the one connected decides. A
+  keyboard that says it's a mouse too can be hidden from its ··· menu (and
+  shown again from the ··· by the list's title). The trackpad keeps macOS's
+  Natural Scrolling setting.
 
 ## Install
 

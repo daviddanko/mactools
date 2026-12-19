@@ -1,171 +1,392 @@
 import MacToolsCore
 import SwiftUI
 
+/// The pages in the sidebar.
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case general, capture, switcher, mouse
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .general: "General"
+        case .capture: "Capture"
+        case .switcher: "Window Switcher"
+        case .mouse: "Mouse & Trackpad"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .general: "gearshape.fill"
+        case .capture: "camera.viewfinder"
+        case .switcher: "rectangle.stack.fill"
+        case .mouse: "computermouse.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .general: Color(white: 0.52)
+        case .capture: .blue
+        case .switcher: .purple
+        case .mouse: .orange
+        }
+    }
+}
+
+/// A Liquid Glass panel with a sidebar of pages, as in System Settings: the
+/// sidebar keeps the close button and the version, the page scrolls on its own
+/// when it's taller than the window.
 struct SettingsView: View {
     let model: SettingsModel
     let onClose: @MainActor () -> Void
+    @State private var page: SettingsPage = .general
+    @Environment(\.openURL) private var openURL
+
+    static let sidebarWidth: CGFloat = 206
+    static let height: CGFloat = 500
+    static let headerHeight: CGFloat = 60
+    static let appearancePane = URL(string: "x-apple.systempreferences:com.apple.Appearance-Settings.extension")!
 
     /// From macOS 27.3 the extras are allowed under System & App Protection
     /// Override, no longer Accessibility.
-    static let accessHelp = ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
-        ? "Allow MacTools in System & App Protection Override."
-        : "Allow MacTools in Accessibility."
+    static let accessName = ProcessInfo.processInfo.isOperatingSystemAtLeast(OperatingSystemVersion(majorVersion: 27, minorVersion: 3, patchVersion: 0))
+        ? "System & App Protection Override"
+        : "Accessibility"
 
-    /// The header stays put; the rest scrolls when the window is capped to a short screen.
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                CloseButton(action: onClose)
-                Text("MacTools Settings")
-                    .font(.system(size: 14, weight: .semibold))
-                Spacer()
-            }
-            .padding(.horizontal, 18)
-            .frame(height: 60)
-
-            ScrollView(.vertical) {
-                sections
-            }
-            .scrollBounceBehavior(.basedOnSize)
+        HStack(spacing: 0) {
+            sidebar
+            Rectangle()
+                .fill(Color.white.opacity(0.08))
+                .frame(width: 0.5)
+            content
         }
         .font(.system(size: 13))
         .foregroundStyle(Color.white.opacity(0.92))
-        .frame(width: SettingsWindowController.width, alignment: .leading)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(width: SettingsWindowController.width)
+        .frame(minHeight: 0, idealHeight: Self.height, maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
     }
 
-    private var sections: some View {
+    // MARK: - Sidebar
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 12) {
+                CloseButton(action: onClose)
+                Text("MacTools")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+            .padding(.horizontal, 18)
+            .frame(height: Self.headerHeight)
+
+            ForEach(SettingsPage.allCases) { item in
+                SidebarItem(page: item, selected: item == page, warning: warns(item)) { page = item }
+            }
+            .padding(.horizontal, 10)
+
+            Spacer(minLength: 0)
+
+            Text("Version \(model.version)")
+                .font(.system(size: 11))
+                .foregroundStyle(Color.white.opacity(0.4))
+                .padding(.horizontal, 20)
+                .padding(.bottom, 18)
+        }
+        .frame(width: Self.sidebarWidth)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color.black.opacity(0.18))
+    }
+
+    /// An orange dot on a page that needs a permission before it works.
+    private func warns(_ page: SettingsPage) -> Bool {
+        let s = model.settings
+        switch page {
+        case .general: return !model.screenRecordingAllowed || model.extrasNeedAccess
+        case .capture: return false
+        case .switcher: return model.extrasNeedAccess && s.windowSwitcher
+        case .mouse: return model.extrasNeedAccess && (s.middleClick || s.spaceScroll || s.smoothScroll || s.mice.contains(where: \.reverses))
+        }
+    }
+
+    // MARK: - Pages
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(page.title)
+                .font(.system(size: 20, weight: .bold))
+                .padding(.horizontal, 26)
+                .frame(height: Self.headerHeight)
+
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 20) {
+                    pageContent
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 2)
+                .padding(.bottom, 22)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    @ViewBuilder
+    private var pageContent: some View {
+        switch page {
+        case .general: general
+        case .capture: capture
+        case .switcher: switcher
+        case .mouse: mouse
+        }
+    }
+
+    @ViewBuilder
+    private var general: some View {
         let model = model
-        return VStack(alignment: .leading, spacing: 0) {
-            SettingsSection(title: "General") {
-                SettingsRow {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Capture shortcut")
-                        SettingsHelp(text: "Needs ⌘, ⌃ or ⌥. Turn off macOS shortcuts it clashes with.")
+        SettingsSection {
+            SettingsRow {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Launch at login")
+                    if model.loginStatus == .requiresApproval {
+                        HStack(spacing: 6) {
+                            SettingsHelp(text: "Allow it in Login Items.")
+                            Button("Open") { model.openLoginItems() }
+                                .controlSize(.small)
+                        }
                     }
-                } trailing: {
-                    VStack(alignment: .trailing, spacing: 4) {
-                        ShortcutButton(model: model)
-                        Text(model.shortcutError ?? " ")
+                    if model.loginFailed {
+                        SettingsHelp(text: "Couldn't change it.")
+                    }
+                }
+            } trailing: {
+                Toggle("", isOn: Binding(get: { model.loginStatus == .enabled || model.loginStatus == .requiresApproval }, set: { model.setLaunchAtLogin($0) }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+            }
+            SettingsDivider()
+            ExtraToggle(title: "Show menu bar icon", help: "Reopen MacTools to get it back.", isOn: model.settings.showMenuBarIcon) { model.setShowMenuBarIcon($0) }
+        }
+
+        SettingsSection(title: "Permissions") {
+            PermissionRow(title: "Screen Recording", help: "To see the screen when you capture.", allowed: model.screenRecordingAllowed) {
+                model.openScreenRecordingSettings()
+            }
+            if model.extrasNeedAccess {
+                SettingsDivider()
+                PermissionRow(title: Self.accessName, help: "For the switcher, middle click and scrolling.", allowed: false) {
+                    model.openAccessibilitySettings()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var capture: some View {
+        let model = model
+        SettingsSection {
+            SettingsRow {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Shortcut")
+                    SettingsHelp(text: "Needs ⌘, ⌃ or ⌥. Turn off macOS shortcuts it clashes with.")
+                }
+            } trailing: {
+                VStack(alignment: .trailing, spacing: 4) {
+                    ShortcutButton(model: model)
+                    if let error = model.shortcutError {
+                        Text(error)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(Color.red.opacity(0.9))
                             .lineLimit(1)
                     }
-                    .frame(width: 180, alignment: .trailing)
-                }
-                SettingsDivider()
-                SettingsRow {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Launch at login")
-                        if model.loginStatus == .requiresApproval {
-                            HStack(spacing: 6) {
-                                SettingsHelp(text: "Allow it in Login Items.")
-                                Button("Open") { model.openLoginItems() }
-                                    .controlSize(.small)
-                            }
-                        }
-                        if model.loginFailed {
-                            SettingsHelp(text: "Couldn't change it.")
-                        }
-                    }
-                } trailing: {
-                    Toggle("", isOn: Binding(get: { model.loginStatus == .enabled || model.loginStatus == .requiresApproval }, set: { model.setLaunchAtLogin($0) }))
-                        .toggleStyle(.switch)
-                        .labelsHidden()
                 }
             }
+        }
 
-            SettingsSection(title: "Selection") {
-                SettingsRow {
+        SettingsSection(title: "Selection") {
+            SettingsRow {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Frost")
-                } trailing: {
-                    SettingsSlider(value: model.settings.frost, range: AppSettings.frostRange, suffix: "") { model.setFrost($0) }
+                    SettingsHelp(text: "How frosted the screen around your selection is.")
                 }
+            } trailing: {
+                SettingsSlider(value: model.settings.frost, range: AppSettings.frostRange, suffix: "") { model.setFrost($0) }
             }
+        }
 
-            SettingsSection(title: "Preview") {
+        SettingsSection(title: "Preview") {
+            SettingsRow {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Shows for")
+                    SettingsHelp(text: "Hover to keep it. Copied either way.")
+                }
+            } trailing: {
+                SettingsSlider(value: model.settings.previewSeconds, range: AppSettings.previewRange, suffix: " s") { model.setPreviewSeconds($0) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var switcher: some View {
+        let model = model
+        if model.extrasNeedAccess && model.settings.windowSwitcher {
+            AccessBanner { model.openAccessibilitySettings() }
+        }
+        SettingsSection {
+            ExtraToggle(title: "⌘Tab shows every window", help: "Windows, not apps. Click one, or let go of ⌘, to switch.", isOn: model.settings.windowSwitcher) { model.setWindowSwitcher($0) }
+        }
+
+        SettingsSection(title: "Look") {
+            SettingsRow {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Glass")
+                    SettingsHelp(text: "As clear as the Liquid Glass slider in System Settings → Appearance makes it.")
+                }
+            } trailing: {
+                Button("Open Appearance") { openURL(Self.appearancePane) }
+                    .controlSize(.small)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var mouse: some View {
+        let model = model
+        if warns(.mouse) {
+            AccessBanner { model.openAccessibilitySettings() }
+        }
+        SettingsSection(title: "Scrolling") {
+            ExtraToggle(title: "Smooth scrolling", help: "Each notch of a mouse wheel glides.", isOn: model.settings.smoothScroll) { model.setSmoothScroll($0) }
+            if model.settings.smoothScroll {
+                SettingsDivider()
                 SettingsRow {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Shows for")
-                        SettingsHelp(text: "Hover to keep it. Copied either way.")
+                        Text("Speed")
+                        SettingsHelp(text: "How far one notch goes.")
                     }
                 } trailing: {
-                    SettingsSlider(value: model.settings.previewSeconds, range: AppSettings.previewRange, suffix: " s") { model.setPreviewSeconds($0) }
+                    SettingsSlider(value: model.settings.scrollSpeed, range: AppSettings.scrollSpeedRange, suffix: "") { model.setScrollSpeed($0) }
                 }
             }
+            SettingsDivider()
+            ExtraToggle(title: "⌃ + scroll switches Spaces", help: "One Space per notch.", isOn: model.settings.spaceScroll) { model.setSpaceScroll($0) }
+        }
 
-            SettingsSection(title: "Extras") {
-                ExtraToggle(title: "Middle click", help: "Three-finger click or tap.", isOn: model.settings.middleClick) { model.setMiddleClick($0) }
-                SettingsDivider()
-                ExtraToggle(title: "⌃ + scroll switches Spaces", help: "One Space per notch.", isOn: model.settings.spaceScroll) { model.setSpaceScroll($0) }
-                SettingsDivider()
-                ExtraToggle(title: "⌘Tab shows every window", help: "Windows, not apps. Click one to switch.", isOn: model.settings.windowSwitcher) { model.setWindowSwitcher($0) }
-                SettingsDivider()
-                ExtraToggle(title: "Smooth scrolling", help: "Mouse wheel only. The trackpad is unchanged.", isOn: model.settings.smoothScroll) { model.setSmoothScroll($0) }
-                if model.settings.smoothScroll {
-                    SettingsDivider()
-                    SettingsRow {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Scroll speed")
-                            SettingsHelp(text: "How far one notch goes.")
-                        }
-                    } trailing: {
-                        SettingsSlider(value: model.settings.scrollSpeed, range: AppSettings.scrollSpeedRange, suffix: "") { model.setScrollSpeed($0) }
-                    }
-                }
-                if model.extrasNeedAccess {
-                    SettingsDivider()
-                    SettingsRow {
-                        SettingsHelp(text: Self.accessHelp)
-                    } trailing: {
-                        Button("Open") { model.openAccessibilitySettings() }
-                            .controlSize(.small)
-                    }
-                }
+        let shown = model.settings.mice.filter { !$0.hidden }
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                SectionTitle(text: "Reverse scrolling")
+                Spacer(minLength: 0)
+                HiddenMiceMenu(model: model)
             }
-
-            SettingsSection(title: "Reverse scrolling") {
-                if model.settings.mice.isEmpty {
+            SettingsSection(footer: "Each mouse is remembered; with two connected, the newer one counts. A keyboard that shows up here can be hidden from its ··· menu, and shown again from the ··· above. The trackpad keeps macOS's setting.") {
+                if shown.isEmpty {
                     SettingsRow {
-                        SettingsHelp(text: "Connect a mouse to set it. Each mouse is remembered.")
+                        SettingsHelp(text: model.settings.mice.isEmpty ? "Connect a mouse to set it." : "All hidden. Show them again from ··· above.")
                     } trailing: {
                         EmptyView()
                     }
                 }
-                ForEach(Array(model.settings.mice.enumerated()), id: \.element.id) { index, mouse in
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, mouse in
                     if index > 0 { SettingsDivider() }
                     MouseRow(model: model, mouse: mouse, connected: model.connectedMice.contains(mouse.id))
                 }
             }
-
-            SettingsSection(title: "Menu bar") {
-                SettingsRow {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Show menu bar icon")
-                        SettingsHelp(text: "Reopen MacTools to get it back.")
-                    }
-                } trailing: {
-                    Toggle("", isOn: Binding(get: { model.settings.showMenuBarIcon }, set: { model.setShowMenuBarIcon($0) }))
-                        .toggleStyle(.switch)
-                        .labelsHidden()
-                }
-            }
-
-            HStack(spacing: 8) {
-                Text(model.footer)
-                if !model.screenRecordingAllowed {
-                    Button("Open System Settings") { model.openScreenRecordingSettings() }
-                        .controlSize(.small)
-                }
-            }
-            .font(.system(size: 11.5))
-            .foregroundStyle(Color.white.opacity(0.5))
-            .padding(.horizontal, 22)
-            .padding(.top, 14)
-            .padding(.bottom, 18)
         }
-        .frame(width: SettingsWindowController.width, alignment: .leading)
+
+        SettingsSection(title: "Trackpad") {
+            ExtraToggle(title: "Middle click", help: "Three-finger click or tap.", isOn: model.settings.middleClick) { model.setMiddleClick($0) }
+        }
+    }
+}
+
+// MARK: - Parts
+
+struct SidebarItem: View {
+    let page: SettingsPage
+    let selected: Bool
+    let warning: Bool
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: page.symbol)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                    .frame(width: 24, height: 24)
+                    .background(RoundedRectangle(cornerRadius: 6.5, style: .continuous).fill(page.tint.gradient))
+                Text(page.title)
+                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(Color.white.opacity(selected ? 1 : 0.85))
+                Spacer(minLength: 0)
+                if warning {
+                    Circle()
+                        .fill(Color.orange)
+                        .frame(width: 7, height: 7)
+                }
+            }
+            .padding(.horizontal, 8)
+            .frame(height: 36)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Color.white.opacity(0.13) : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A permission MacTools needs: a check mark when it's allowed, a button to
+/// System Settings when it isn't.
+struct PermissionRow: View {
+    let title: String
+    let help: String
+    let allowed: Bool
+    let open: @MainActor () -> Void
+
+    var body: some View {
+        let open = open
+        SettingsRow {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                SettingsHelp(text: help)
+            }
+        } trailing: {
+            if allowed {
+                Label("Allowed", systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Color.green.opacity(0.9))
+            } else {
+                Button("Allow…") { open() }
+                    .controlSize(.small)
+            }
+        }
+    }
+}
+
+/// On a page whose features are on but can't work yet.
+struct AccessBanner: View {
+    let open: @MainActor () -> Void
+
+    var body: some View {
+        let open = open
+        HStack(spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 15))
+                .foregroundStyle(Color.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Needs your permission")
+                    .font(.system(size: 13, weight: .semibold))
+                SettingsHelp(text: "Allow MacTools in \(SettingsView.accessName).")
+            }
+            Spacer(minLength: 0)
+            Button("Open") { open() }
+                .controlSize(.small)
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.orange.opacity(0.14)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.orange.opacity(0.32), lineWidth: 0.5))
     }
 }
 
@@ -196,25 +417,76 @@ struct CloseMark: Shape {
     }
 }
 
+/// A rounded card of rows, with an optional title above and note below.
 struct SettingsSection<Content: View>: View {
-    let title: String
+    var title: String? = nil
+    var footer: String? = nil
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased())
-                .font(.system(size: 11, weight: .semibold))
-                .kerning(0.4)
-                .foregroundStyle(Color.white.opacity(0.45))
-                .padding(.horizontal, 22)
-                .padding(.top, 14)
+        VStack(alignment: .leading, spacing: 7) {
+            if let title {
+                SectionTitle(text: title)
+            }
             VStack(spacing: 0) {
                 content
             }
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.06)))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
-            .padding(.horizontal, 14)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.07)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
+            if let footer {
+                SettingsHelp(text: footer)
+                    .padding(.horizontal, 8)
+            }
         }
+    }
+}
+
+struct SectionTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Color.white.opacity(0.55))
+            .padding(.horizontal, 8)
+    }
+}
+
+/// The ··· by the mouse list's title: shows a hidden device again.
+struct HiddenMiceMenu: View {
+    let model: SettingsModel
+
+    var body: some View {
+        let model = model
+        let hidden = model.settings.mice.filter(\.hidden)
+        Menu {
+            if hidden.isEmpty {
+                Text("Nothing hidden")
+            } else {
+                Section("Hidden") {
+                    ForEach(hidden) { mouse in
+                        Button("Show \(mouse.name)") { model.setHidden(false, mouse: mouse.id) }
+                    }
+                }
+                if hidden.count > 1 {
+                    Divider()
+                    Button("Show All") { model.showAllMice() }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                if !hidden.isEmpty {
+                    Text("\(hidden.count) hidden")
+                        .font(.system(size: 11.5))
+                }
+                Image(systemName: "ellipsis.circle")
+            }
+            .foregroundStyle(Color.white.opacity(0.6))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .padding(.horizontal, 8)
     }
 }
 
@@ -229,8 +501,8 @@ struct SettingsRow<Leading: View, Trailing: View>: View {
             trailing
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .frame(minHeight: 46)
+        .padding(.vertical, 10)
+        .frame(minHeight: 44)
     }
 }
 
@@ -239,6 +511,7 @@ struct SettingsDivider: View {
         Rectangle()
             .fill(Color.white.opacity(0.08))
             .frame(height: 0.5)
+            .padding(.horizontal, 14)
     }
 }
 
@@ -263,10 +536,10 @@ struct SettingsSlider: View {
         let onChange = onChange
         HStack(spacing: 10) {
             Slider(value: Binding(get: { Double(value) }, set: { onChange(Int($0.rounded())) }), in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
-                .frame(width: 150)
+                .frame(width: 140)
             Text("\(value)\(suffix)")
                 .monospacedDigit()
-                .frame(width: 34, alignment: .trailing)
+                .frame(width: 30, alignment: .trailing)
         }
     }
 }
@@ -312,7 +585,7 @@ struct ExtraToggle: View {
     }
 }
 
-/// One remembered mouse: reverse its wheel or not, and forget it while it's away.
+/// One remembered mouse: reverse its wheel or not; hide it, or forget it while it's away.
 struct MouseRow: View {
     let model: SettingsModel
     let mouse: MouseSetting
@@ -324,17 +597,30 @@ struct MouseRow: View {
         SettingsRow {
             VStack(alignment: .leading, spacing: 2) {
                 Text(mouse.name)
-                SettingsHelp(text: connected ? "Connected. The trackpad is unchanged." : "Not connected")
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(connected ? Color.green : Color.white.opacity(0.3))
+                        .frame(width: 6, height: 6)
+                    SettingsHelp(text: connected ? "Connected" : "Not connected")
+                }
             }
         } trailing: {
             HStack(spacing: 10) {
-                if !connected {
-                    Button("Forget") { model.forgetMouse(id) }
-                        .controlSize(.small)
-                }
                 Toggle("", isOn: Binding(get: { mouse.reverse }, set: { model.setReverse($0, mouse: id) }))
                     .toggleStyle(.switch)
                     .labelsHidden()
+                Menu {
+                    Button("Hide") { model.setHidden(true, mouse: id) }
+                    if !connected {
+                        Button("Forget") { model.forgetMouse(id) }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(Color.white.opacity(0.6))
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
             }
         }
     }

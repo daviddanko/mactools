@@ -117,19 +117,23 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
         #expect(SwitcherStrip(count: 200, available: 1000).icon == SwitcherStrip.minIcon)
     }
 
-    @Test func aShortLabelStaysUnderItsIcon() {
+    @Test func everyLabelIsCentredUnderItsIcon() {
         let strip = SwitcherStrip(count: 8, available: 1400)
         let first = SwitcherStrip.padding + strip.cell / 2
-        #expect(strip.labelCenter(index: 0, label: 30) == first)
-        #expect(strip.labelCenter(index: 7, label: 30) == strip.width - first)
+        #expect(strip.labelCenter(index: 0) == first)
+        #expect(strip.labelCenter(index: 7) == strip.width - first)
+        #expect(strip.labelCenter(index: 4) == SwitcherStrip.padding + 4 * (strip.cell + SwitcherStrip.gap) + strip.cell / 2)
     }
 
-    @Test func aLongLabelStaysInsideThePanel() {
+    @Test func labelsAtTheEndsAreCutToFitCentred() {
         let strip = SwitcherStrip(count: 8, available: 1400)
-        let half = SwitcherStrip.labelWidth / 2
-        #expect(strip.labelCenter(index: 0, label: 900) == SwitcherStrip.padding + half)
-        #expect(strip.labelCenter(index: 7, label: 900) == strip.width - SwitcherStrip.padding - half)
-        #expect(strip.labelCenter(index: 4, label: 900) == SwitcherStrip.padding + 4 * (strip.cell + SwitcherStrip.gap) + strip.cell / 2)
+        let first = SwitcherStrip.padding + strip.cell / 2
+        let edge = 2 * (first - SwitcherStrip.labelMargin)
+        #expect(strip.labelRoom(index: 0) == edge)
+        #expect(strip.labelRoom(index: 7) == edge)
+        #expect(strip.labelRoom(index: 4) == SwitcherStrip.labelWidth)
+        // A cut label still stays inside the panel, clear of the corners.
+        #expect(strip.labelCenter(index: 0) - strip.labelRoom(index: 0) / 2 == SwitcherStrip.labelMargin)
     }
 
     @Test func titleOnlyWhenTheAppHasSeveralWindows() {
@@ -211,15 +215,42 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
     }
 
     @Test func speedSetsTheDistanceAndSurvivesStop() {
+        #expect(ScrollGlide().pixelsPerNotch == 60, "the default matches Mac Mouse Fix's Medium")
         var glide = ScrollGlide(speed: 8)
-        #expect(glide.pixelsPerNotch == 160)
+        #expect(glide.pixelsPerNotch == 96)
         glide.add(dx: 0, dy: 1, at: 0)
-        #expect(play(&glide).y == 160)
+        #expect(play(&glide).y == 96)
         glide.stop()
         #expect(glide.speed == 8)
         glide.speed = 2
         glide.add(dx: 0, dy: 1, at: 1)
-        #expect(play(&glide).y == 40)
+        #expect(play(&glide).y == 24)
+    }
+
+    @Test func speedUpRisesWithNotchesPerSecondToTwice() {
+        #expect(ScrollGlide.boost(gap: 1) == 1)
+        #expect(ScrollGlide.boost(gap: ScrollGlide.slowGap) == 1)
+        #expect(ScrollGlide.boost(gap: ScrollGlide.fastGap) == ScrollGlide.maxBoost)
+        #expect(ScrollGlide.boost(gap: 0.001) == ScrollGlide.maxBoost)
+        let middle = ScrollGlide.boost(gap: 0.03)
+        #expect(middle > 1 && middle < ScrollGlide.maxBoost)
+        #expect(ScrollGlide.boost(gap: 0.02) > middle)
+    }
+
+    @Test func linesAreATenthOfThePixelsRoundedAwayFromZero() {
+        var glide = ScrollGlide()
+        glide.add(dx: 0, dy: -1, at: 0)
+        var pixels = 0, lines: Int64 = 0
+        var first: ScrollGlide.Frame?
+        for _ in 0..<240 {
+            let frame = glide.step(1.0 / 120)
+            if first == nil, !frame.isEmpty { first = frame }
+            pixels += Int(frame.y)
+            lines += frame.linesY
+        }
+        #expect(pixels == -60)
+        #expect(lines == -6, "the lines add up to the pixels over the glide")
+        #expect(first.map { $0.linesY <= -1 } == true, "the first frame gives at least one line")
     }
 
     @Test func sidewaysWorksToo() {

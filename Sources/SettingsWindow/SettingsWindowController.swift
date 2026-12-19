@@ -5,7 +5,7 @@ import SwiftUI
 
 @MainActor
 public final class SettingsWindowController {
-    static let width: CGFloat = 520
+    static let width: CGFloat = 700
     private let model: SettingsModel
     private var window: SettingsPanel?
     private var host: NSView?
@@ -90,7 +90,6 @@ public final class SettingsWindowController {
         window.model = model
         window.onClose = { [weak self] in self?.close() }
         self.host = host
-        trackSize()
         keyObserver = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.model.refresh()
@@ -129,20 +128,8 @@ public final class SettingsWindowController {
         return window
     }
 
-    private func trackSize() {
-        let model = model
-        withObservationTracking {
-            _ = (model.loginStatus, model.loginFailed, model.extrasNeedAccess, model.settings.smoothScroll, model.settings.mice, model.connectedMice)
-        } onChange: {
-            Task { @MainActor [weak self] in
-                self?.fitHeight()
-                self?.trackSize()
-            }
-        }
-    }
-
-    /// The content's own height, but never taller than the screen: the sections
-    /// scroll under the header when they don't fit.
+    /// The panel's set height, but never taller than the screen: each page
+    /// scrolls under its title when it doesn't fit.
     private func fitHeight(on screen: NSScreen? = nil) {
         guard let window, let host else { return }
         host.layoutSubtreeIfNeeded()

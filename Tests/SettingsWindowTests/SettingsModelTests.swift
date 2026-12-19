@@ -217,6 +217,20 @@ final class FakeLoginItem: LoginItem {
         #expect(host.settings.mice.map(\.id) == ["A"])
     }
 
+    @Test func miceHideAndShowAgain() {
+        var stored = AppSettings.defaults
+        stored.mice = [MouseSetting(id: "A", name: "A", reverse: false), MouseSetting(id: "B", name: "B", reverse: false)]
+        let host = FakeHost(stored)
+        let model = SettingsModel(host: host, loginItem: FakeLoginItem(), build: BuildInfo(version: "1", commit: "abc1234"))
+        model.setHidden(true, mouse: "A")
+        model.setHidden(true, mouse: "B")
+        #expect(host.settings.mice.map(\.hidden) == [true, true])
+        model.setHidden(false, mouse: "B")
+        #expect(host.settings.mice.map(\.hidden) == [true, false])
+        model.showAllMice()
+        #expect(host.settings.mice.allSatisfy { !$0.hidden })
+    }
+
     @Test func smoothScrollNeedsAccess() {
         let host = FakeHost()
         host.accessibilityAllowed = false

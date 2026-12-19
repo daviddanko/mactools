@@ -50,7 +50,10 @@ public struct AppSettings: VersionedSettings {
 
     private enum CodingKeys: String, CodingKey {
         case shortcut, launchAtLogin, frost, previewSeconds, showMenuBarIcon
-        case middleClick, spaceScroll, windowSwitcher, smoothScroll, scrollSpeed, mice
+        case middleClick, spaceScroll, windowSwitcher, smoothScroll, mice
+        /// Saved under a new name: the first build's `scrollSpeed` was on a
+        /// coarser scale (20 px a step, now 12), so it starts again at 5.
+        case scrollSpeed = "wheelSpeed"
     }
 
     /// Settings saved before the extras existed have no value for them: off.
@@ -74,7 +77,7 @@ public struct AppSettings: VersionedSettings {
 
     /// Any extra on, which all need Accessibility.
     public var anyExtra: Bool {
-        middleClick || spaceScroll || windowSwitcher || smoothScroll || mice.contains(where: \.reverse)
+        middleClick || spaceScroll || windowSwitcher || smoothScroll || mice.contains(where: \.reverses)
     }
 
     /// Adds the connected mice not seen before, scrolling as macOS has it.
@@ -87,10 +90,12 @@ public struct AppSettings: VersionedSettings {
     }
 
     /// Whether to reverse the wheel now. `connected` is oldest first: with two
-    /// mice plugged in, the newer one's setting counts.
+    /// mice plugged in, the newer one's setting counts. A hidden device (a
+    /// keyboard that says it's a mouse too) never counts.
     public func reversesScroll(connected: [String]) -> Bool {
-        guard let id = connected.last else { return false }
-        return mice.first { $0.id == id }?.reverse ?? false
+        let hidden = Set(mice.filter(\.hidden).map(\.id))
+        guard let id = connected.last(where: { !hidden.contains($0) }) else { return false }
+        return mice.first { $0.id == id }?.reverses ?? false
     }
 
     public static func frost(fromOldScale old: Int) -> Int {
@@ -124,11 +129,31 @@ public struct MouseSetting: Codable, Sendable, Equatable, Identifiable {
     public var name: String
     /// Scroll the other way than macOS's Natural Scrolling setting, for this mouse's wheel only.
     public var reverse: Bool
+    /// Left out of Settings and ignored: for a keyboard or receiver that says
+    /// it's a mouse too. It can be shown again from the list's ··· menu.
+    public var hidden: Bool
 
-    public init(id: String, name: String, reverse: Bool) {
+    public init(id: String, name: String, reverse: Bool, hidden: Bool = false) {
         self.id = id
         self.name = name
         self.reverse = reverse
+        self.hidden = hidden
+    }
+
+    /// Reverse is on and the device isn't hidden.
+    public var reverses: Bool { reverse && !hidden }
+
+    private enum CodingKeys: String, CodingKey { case id, name, reverse, hidden }
+
+    /// Mice saved before hiding existed are shown.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try c.decode(String.self, forKey: .id),
+            name: try c.decode(String.self, forKey: .name),
+            reverse: try c.decode(Bool.self, forKey: .reverse),
+            hidden: try c.decodeIfPresent(Bool.self, forKey: .hidden) ?? false
+        )
     }
 }
 

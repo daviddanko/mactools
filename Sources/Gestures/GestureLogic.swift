@@ -108,6 +108,8 @@ public struct SwitcherStrip: Sendable, Equatable {
     public static let padding: Double = 28
     public static let verticalPadding: Double = 27.5
     public static let labelWidth: Double = 360
+    /// How far a label keeps from the panel's sides, clear of its round corners.
+    public static let labelMargin: Double = 26
 
     public let count: Int
     public let icon: Double
@@ -132,13 +134,20 @@ public struct SwitcherStrip: Sendable, Equatable {
         return min(max(i, 0), count - 1)
     }
 
-    /// Centre of the selected icon's label, `label` points wide (at most
-    /// `labelWidth`): under its icon, moved in only as far as it takes to stay
-    /// inside the panel, so a short name stays under the first or last icon.
-    public func labelCenter(index: Int, label: Double) -> Double {
-        let centre = Self.padding + Double(index) * (cell + Self.gap) + cell / 2
-        let half = min(label, Self.labelWidth, width - 2 * Self.padding) / 2
-        return min(max(centre, Self.padding + half), width - Self.padding - half)
+    /// Centre of the selected icon's label: always right under its icon, the
+    /// first and last too.
+    public func labelCenter(index: Int) -> Double {
+        Self.padding + Double(index) * (cell + Self.gap) + cell / 2
+    }
+
+    /// The widest a label can be and still sit centred under its icon inside
+    /// the panel (at most `labelWidth`): longer text is cut in the middle
+    /// rather than moved off centre. Under the first or last icon that's
+    /// about the icon's own width.
+    public func labelRoom(index: Int) -> Double {
+        let centre = labelCenter(index: index)
+        let half = min(centre, width - centre) - Self.labelMargin
+        return min(Self.labelWidth, 2 * half)
     }
 
     /// The window title shows under the app name only when its app has more
@@ -169,26 +178,43 @@ public enum SwitcherFilter {
     }
 }
 
-/// Smooth scrolling for a mouse wheel: each notch adds a distance in pixels,
-/// set by the speed in Settings, which is then handed out frame by frame,
-/// quickly at first and then easing off, so the page glides there. Notches that come in fast build up speed;
-/// turning the wheel the other way drops what's left. Pure logic, so it can be
-/// tested without a mouse.
+/// Smooth scrolling for a mouse wheel, modelled on Mac Mouse Fix's default
+/// (Smoothness Regular, Speed Medium): a lone notch goes a set distance in
+/// pixels, 60 at the default speed; notches coming quickly go further, up to
+/// twice as far at about 65 a second, rising evenly with the notches per
+/// second. The distance is handed out frame by frame, quickly at first and
+/// then easing off, so the page glides there. Turning the wheel the other way
+/// drops what's left. Pure logic, so it can be tested without a mouse.
 public struct ScrollGlide: Sendable {
-    /// One notch goes `speed` × this many pixels: 100 at the default speed of 5.
-    public static let pixelsPerSpeed = 20.0
-    /// Notches closer together than this speed up the next one.
-    public static let fastGap = 0.08
-    public static let boostStep = 0.35
-    public static let maxBoost = 4.0
+    /// One lone notch goes `speed` × this many pixels: 60 at the default 5.
+    public static let pixelsPerSpeed = 12.0
+    /// Notches further apart than this are each on their own: no speed-up.
+    public static let slowGap = 0.16
+    /// Notches this close together go `maxBoost` × as far.
+    public static let fastGap = 0.015
+    public static let maxBoost = 2.0
     /// Time constant of the ease-out: about 95 % of the way there after 3 × this.
     public static let easing = 0.075
+    /// Pixels in one line, for the line fields of a scroll event (macOS's own figure).
+    public static let pixelsPerLine: Int64 = 10
+
+    /// How much further a notch goes, `gap` seconds after the one before.
+    public static func boost(gap: Double) -> Double {
+        guard gap < slowGap else { return 1 }
+        let slowest = 1 / slowGap, fastest = 1 / fastGap
+        let rate = 1 / max(gap, 1e-6)
+        return 1 + (maxBoost - 1) * min(1, (rate - slowest) / (fastest - slowest))
+    }
 
     public struct Axis: Sendable, Equatable {
         var remaining = 0.0
         var carry = 0.0
         var lastNotch = -Double.infinity
-        var boost = 1.0
+        var lastDirection = 0.0
+        /// Pixels not yet matched by whole lines (negative once overpaid), and
+        /// which way lines round, set by the first.
+        var linePixels: Int64 = 0
+        var lineDirection: Int64 = 0
 
         mutating func add(_ notches: Int64, distance: Double, at now: Double) {
             guard notches != 0 else { return }
@@ -196,13 +222,12 @@ public struct ScrollGlide: Sendable {
             if remaining * direction < 0 {
                 remaining = 0
                 carry = 0
-                boost = 1
-            } else if now - lastNotch < ScrollGlide.fastGap {
-                boost = min(ScrollGlide.maxBoost, boost + ScrollGlide.boostStep)
-            } else {
-                boost = 1
+                linePixels = 0
+                lineDirection = 0
             }
+            let boost = direction == lastDirection ? ScrollGlide.boost(gap: now - lastNotch) : 1
             lastNotch = now
+            lastDirection = direction
             remaining += direction * distance * boost
         }
 
@@ -216,7 +241,33 @@ public struct ScrollGlide: Sendable {
             return Int32(whole)
         }
 
+        /// The line delta to go with `pixels`: a tenth of it, rounded away
+        /// from zero with the difference carried to the next, as Mac Mouse
+        /// Fix does. Apps that read lines (browsers, Electron) then scroll as
+        /// far as the pixels say.
+        mutating func lines(for pixels: Int32) -> Int64 {
+            guard pixels != 0 else { return 0 }
+            if lineDirection == 0 { lineDirection = pixels > 0 ? 1 : -1 }
+            let owed = linePixels + Int64(pixels)
+            let per = ScrollGlide.pixelsPerLine
+            // Whole numbers only, so the lines add up exactly: ceil going up, floor going down.
+            var whole = owed / per
+            if lineDirection > 0, owed % per > 0 { whole += 1 }
+            if lineDirection < 0, owed % per < 0 { whole -= 1 }
+            linePixels = owed - whole * per
+            return whole
+        }
+
         var isIdle: Bool { remaining == 0 }
+    }
+
+    /// One frame's scroll: pixels, and the matching whole lines.
+    public struct Frame: Sendable, Equatable {
+        public var x: Int32
+        public var y: Int32
+        public var linesX: Int64
+        public var linesY: Int64
+        public var isEmpty: Bool { x == 0 && y == 0 }
     }
 
     public private(set) var x = Axis()
@@ -228,7 +279,7 @@ public struct ScrollGlide: Sendable {
         self.speed = speed
     }
 
-    /// Pixels one slow notch scrolls.
+    /// Pixels one lone notch scrolls.
     public var pixelsPerNotch: Double { Double(speed) * Self.pixelsPerSpeed }
 
     /// `dx`, `dy`: the wheel's direction this event, positive = right / up.
@@ -237,9 +288,10 @@ public struct ScrollGlide: Sendable {
         y.add(dy.signum(), distance: pixelsPerNotch, at: now)
     }
 
-    /// Pixels to scroll this frame, `dt` seconds after the last one.
-    public mutating func step(_ dt: Double) -> (x: Int32, y: Int32) {
-        (x.step(dt), y.step(dt))
+    /// What to scroll this frame, `dt` seconds after the last one.
+    public mutating func step(_ dt: Double) -> Frame {
+        let px = x.step(dt), py = y.step(dt)
+        return Frame(x: px, y: py, linesX: x.lines(for: px), linesY: y.lines(for: py))
     }
 
     public var isIdle: Bool { x.isIdle && y.isIdle }
