@@ -20,4 +20,9 @@ import Testing
         #expect(!SelectionGeometry.isUsable(.zero))
         #expect(SelectionGeometry.isUsable(CGRect(x: 0, y: 0, width: 4, height: 4)))
     }
+
+    @Test func textRectReachesAboveAndBelowTheDrag() {
+        #expect(SelectionGeometry.textRect(from: CGPoint(x: 60, y: 50), to: CGPoint(x: 10, y: 50), reach: 8, in: CGRect(x: 0, y: 0, width: 100, height: 100)) == CGRect(x: 10, y: 42, width: 50, height: 16))
+        #expect(SelectionGeometry.textRect(from: CGPoint(x: 10, y: 4), to: CGPoint(x: 30, y: 20), reach: 8, in: CGRect(x: 0, y: 0, width: 100, height: 100)) == CGRect(x: 10, y: 0, width: 20, height: 28))
+    }
 }

@@ -18,6 +18,7 @@ final class OverlayView: NSView {
     private let hintText = CATextLayer()
     private let flashLayer = CALayer()
     private var start: CGPoint?
+    private var end: CGPoint?
     private var selection: CGRect = .zero
     private var locked = false
     /// ⌥ is held: the selection copies text, and its border is dashed; the
@@ -140,21 +141,22 @@ final class OverlayView: NSView {
         claimCursor()
         guard !locked else { return }
         start = convert(event.locationInWindow, from: nil)
-        selection = .zero
+        end = start
         textMode = event.modifierFlags.contains(.option)
-        update()
+        reshape()
     }
 
     override func mouseDragged(with event: NSEvent) {
         claimCursor()
-        guard !locked, let start else { return }
-        selection = SelectionGeometry.rect(from: start, to: convert(event.locationInWindow, from: nil), in: bounds)
-        update()
+        guard !locked, start != nil else { return }
+        end = convert(event.locationInWindow, from: nil)
+        reshape()
     }
 
     override func mouseUp(with event: NSEvent) {
         guard !locked, start != nil else { return }
         start = nil
+        end = nil
         guard SelectionGeometry.isUsable(selection) else {
             selection = .zero
             update()
@@ -167,6 +169,22 @@ final class OverlayView: NSView {
         let held = event.modifierFlags.contains(.option)
         guard held != textMode, !locked else { return }
         textMode = held
+        reshape()
+    }
+
+    /// Half the I-beam's height: a text drag reaches this far above and below
+    /// the pointer, so aiming at the middle of a line takes the whole line.
+    private var textReach: CGFloat { (NSCursor.iBeam.image.size.height / 2).rounded() }
+
+    /// The selection from the drag so far, as a crosshair or an I-beam sees it.
+    private func reshape() {
+        if let start, let end, start != end {
+            selection = textMode
+                ? SelectionGeometry.textRect(from: start, to: end, reach: textReach, in: bounds)
+                : SelectionGeometry.rect(from: start, to: end, in: bounds)
+        } else {
+            selection = .zero
+        }
         update()
     }
 

@@ -28,7 +28,9 @@ Window snapping, as on Windows.
 - **A new look for the icon:** the same three blades, now flat, on a
   graphite tile: one blue, one white and one pink.
 - **Capture: holding ⌥ takes the blur away**, so the text you're about to
-  copy is sharp, and the pointer becomes an I-beam.
+  copy is sharp, and the pointer becomes an I-beam. Drag it through the
+  middle of the lines, as when selecting text: the area reaches half a line
+  above and below, so the first and last lines come in whole.
 - **Clipboard history:** ⌘⌫ (or ⌥⌫) deletes a word of the search; items
   are deleted only from the right-click menu, where Delete is red. The
   ⌘1–⌘9 shortcuts are gone.

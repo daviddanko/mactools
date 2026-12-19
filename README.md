@@ -14,7 +14,9 @@ doesn't do on its own. Needs macOS 26 or later.
 - **Hold ⌥ while you drag** and the area's text is copied instead of the
   picture: from anything on screen, read on this Mac. While ⌥ is held the
   screen loses its blur so you can read the text, the pointer becomes an
-  I-beam and the border turns dashed.
+  I-beam and the border turns dashed. Drag through the middle of the
+  lines, as when selecting text: the area reaches half a line above and
+  below the pointer.
 - **A preview grows out of the notch.** Ignore it and it goes away, hover to
   keep it, click it to mark the image up.
 - **The editor** has a pen, arrows, rectangles and Redact, all in one bright
