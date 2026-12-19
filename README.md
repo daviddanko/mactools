@@ -20,7 +20,7 @@ doesn't do on its own. Needs macOS 26 or later.
 - **Private:** it works offline and saves nothing unless you press ⌘S.
 
 **Extras** (each off until you turn it on in Settings → Window Switcher or
-Mouse & Trackpad, or from the menu bar icon's menu)
+Mouse & Trackpad)
 
 - **⌘Tab shows every window**, not just every app: two VS Code windows are
   two icons. It looks like macOS's own switcher; the app's name shows under
@@ -43,10 +43,9 @@ Mouse & Trackpad, or from the menu bar icon's menu)
 
 **Menu bar and Settings**
 
-- **The menu bar icon's menu** captures, ticks each extra on or off (Reverse
-  Scrolling names the mouse in use), warns when a permission is missing, and
-  opens Settings. The icon can be hidden; open MacTools again from
-  Applications or Spotlight to bring Settings back.
+- **The menu bar icon's menu** is just Capture, Settings and Quit. The icon
+  can be hidden in Settings → General; open MacTools again from Applications
+  or Spotlight to bring Settings back.
 - **Settings** has four pages in a sidebar: General (launch at login, the
   menu bar icon, permissions), Capture (shortcut, frost, preview time),
   Window Switcher, and Mouse & Trackpad (scrolling, speed, the mice,

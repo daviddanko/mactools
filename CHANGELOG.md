@@ -20,7 +20,6 @@ The first version of MacTools.
   (each mouse is remembered); the trackpad is left as it is.
 - **Settings:** a sidebar of pages (General, Capture, Window Switcher, Mouse &
   Trackpad) in a dark panel, with an orange dot where a permission is missing.
-- **Menu bar menu:** Capture with its shortcut, every extra to tick on or off
-  (Reverse Scrolling names the mouse in use), a warning when a permission is
-  missing, Settings, Hide Menu Bar Icon and Quit.
+- **Menu bar menu:** just Capture (with its shortcut), Settings and Quit;
+  everything to adjust is in Settings.
 - Works with macOS 27.3's System & App Protection Override.
