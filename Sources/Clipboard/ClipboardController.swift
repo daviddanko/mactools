@@ -15,6 +15,9 @@ public final class ClipboardController {
     private var panel: ClipboardPanel?
     private var pruneTimer: Timer?
     private var askedForAccess = false
+    /// An image's text is being read; the next waits for it.
+    private var readingImage = false
+    private var measuring: Task<Void, Never>?
     private let log = Log.logger("clipboard")
 
     public init(settings: ClipboardSettings) {
@@ -27,12 +30,17 @@ public final class ClipboardController {
         watcher.onCopy = { [weak self] copied in self?.copied(copied) }
         model.onPreviewChange = { [weak self] in self?.fitPanel(animate: true) }
         apply(settings)
+        measure()
     }
 
     public var isVisible: Bool { panel?.isVisible ?? false }
 
     /// How many items the history holds, for Settings.
     public var count: Int { history.items.count }
+
+    /// How much disk the history takes, for Settings: measured in the
+    /// background a moment after each change.
+    public private(set) var bytes: Int64 = 0
 
     /// Pressing keys in other apps is allowed, so ⌘V can be pressed for you.
     public var pasteAllowed: Bool { Paster.allowed }
@@ -44,6 +52,7 @@ public final class ClipboardController {
         if next.enabled {
             watcher.start()
             prune()
+            readNextImage()
             if pruneTimer == nil {
                 let timer = Timer(timeInterval: 3600, repeats: true) { [weak self] _ in
                     MainActor.assumeIsolated { self?.prune() }
@@ -110,6 +119,46 @@ public final class ClipboardController {
         thumbnails.forget(dropped.flatMap(\.fileNames))
         store.save(history)
         model.setHistory(history)
+        measure()
+        readNextImage()
+    }
+
+    /// Sizes the history's folder a couple of seconds after the last change.
+    private func measure() {
+        measuring?.cancel()
+        let folder = store.folder
+        measuring = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            let bytes = await Task.detached(priority: .background) { ClipboardStore.size(of: folder) }.value
+            self?.bytes = bytes
+        }
+    }
+
+    // MARK: - Text in images
+
+    /// Reads the newest image whose text isn't read yet, then the next, one
+    /// at a time in the background; images copied before this existed are
+    /// read too, newest first.
+    private func readNextImage() {
+        guard !readingImage, settings.enabled,
+              let item = history.items.first(where: { $0.kind == .image && $0.imageText == nil && $0.imageFile != nil }),
+              let name = item.imageFile else { return }
+        readingImage = true
+        let id = item.id
+        let url = store.url(for: name)
+        Task.detached(priority: .background) { [weak self] in
+            let text = ImageText.recognize(at: url)
+            await self?.finishReading(id, text: text)
+        }
+    }
+
+    private func finishReading(_ id: UUID, text: String) {
+        readingImage = false
+        history.setImageText(id, text)
+        store.save(history)
+        model.setHistory(history)
+        readNextImage()
     }
 
     // MARK: - Panel
@@ -137,7 +186,7 @@ public final class ClipboardController {
         let view = ClipboardView(
             model: model,
             thumbnails: thumbnails,
-            onPaste: { [weak self] item, alternate in self?.paste(item, alternate: alternate) },
+            onAction: { [weak self] item, action in self?.perform(action, on: item) },
             onClose: { [weak self] in self?.close() }
         )
         let host = NSHostingView(rootView: view)
@@ -171,21 +220,57 @@ public final class ClipboardController {
         case .pasteNumber(let n):
             if let item = model.result(at: n - 1) { paste(item, alternate: false) }
         case .delete:
-            if let item = model.selected, let removed = history.remove(item.id) { changed(dropping: [removed]) }
+            if let item = model.selected { delete(item) }
         case .backspace: model.deleteBackward()
         case .escape:
             // An open image doesn't hold Esc back: it closes the whole panel.
             if model.preview == nil, !model.query.isEmpty { model.clearQuery() } else { close() }
         case .close: close()
         case .space:
-            if model.query.isEmpty, model.selected?.kind == .image { model.togglePreview() } else { model.type(" ") }
+            if model.query.isEmpty { model.togglePreview() } else { model.type(" ") }
         case .text(let text): model.type(text)
         }
     }
 
+    /// A row's right-click menu, or a double-click (which pastes text as plain text).
+    private func perform(_ action: ClipAction, on item: ClipItem) {
+        switch action {
+        case .paste: paste(item, alternate: false)
+        case .pastePlain: paste(item, plain: true)
+        case .copy:
+            write(item, plain: settings.preferPlainText && item.kind == .text)
+            close()
+        case .copyImageText:
+            guard let text = item.imageText, !text.isEmpty else { return }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(text, forType: .string)
+            close()
+        case .pin(let on):
+            history.setPinned(item.id, on)
+            changed(dropping: [])
+        case .openLink:
+            if let url = item.link { NSWorkspace.shared.open(url) }
+            close()
+        case .reveal:
+            NSWorkspace.shared.activateFileViewerSelecting(item.paths.map { URL(fileURLWithPath: $0) })
+            close()
+        case .delete:
+            delete(item)
+        }
+    }
+
+    private func delete(_ item: ClipItem) {
+        if let removed = history.remove(item.id) { changed(dropping: [removed]) }
+    }
+
     /// Return pastes with formatting unless plain text is preferred; ⇧Return the other way.
     private func paste(_ item: ClipItem, alternate: Bool) {
-        let plain = settings.preferPlainText != alternate
+        paste(item, plain: settings.preferPlainText != alternate)
+    }
+
+    /// Puts the item on the clipboard (as a copy MacTools made, so it isn't
+    /// added again) and moves it up if that's set.
+    private func write(_ item: ClipItem, plain: Bool) {
         let store = store
         Paster.write(item, plain: plain, files: { store.url(for: $0) })
         watcher.ignoreCurrentChange()
@@ -193,6 +278,10 @@ public final class ClipboardController {
             history.touch(item.id, at: Date())
             changed(dropping: [])
         }
+    }
+
+    private func paste(_ item: ClipItem, plain: Bool) {
+        write(item, plain: plain)
         close()
         guard Paster.allowed else {
             log.notice("Clipboard item copied; pressing ⌘V needs access")

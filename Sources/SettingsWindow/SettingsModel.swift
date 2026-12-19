@@ -17,6 +17,7 @@ public final class SettingsModel {
     /// Which shortcut `shortcutError` is about.
     public private(set) var errorKind: ShortcutKind = .capture
     public private(set) var clipboardCount: Int
+    public private(set) var clipboardBytes: Int64
     public private(set) var pasteAllowed: Bool
     public private(set) var loginStatus: LoginItemStatus
     public private(set) var loginFailed = false
@@ -43,6 +44,7 @@ public final class SettingsModel {
         accessibilityAllowed = host.accessibilityAllowed
         connectedMice = host.connectedMice
         clipboardCount = host.clipboardCount
+        clipboardBytes = host.clipboardBytes
         pasteAllowed = host.pasteAllowed
     }
 
@@ -65,7 +67,15 @@ public final class SettingsModel {
         accessibilityAllowed = host.accessibilityAllowed
         connectedMice = host.connectedMice
         clipboardCount = host.clipboardCount
+        clipboardBytes = host.clipboardBytes
         pasteAllowed = host.pasteAllowed
+    }
+
+    /// "840 items · 1.2 GB", for the History section.
+    public var clipboardSummary: String {
+        let items = clipboardCount == 1 ? "1 item" : "\(clipboardCount.formatted()) items"
+        guard clipboardCount > 0 else { return items }
+        return items + " · " + clipboardBytes.formatted(.byteCount(style: .file))
     }
 
     /// The clipboard history is on but can't press ⌘V for you yet.
@@ -195,6 +205,10 @@ public final class SettingsModel {
     public func forgetMouse(_ id: String) {
         guard !connectedMice.contains(id) else { return }
         update { $0.mice.removeAll { $0.id == id } }
+    }
+
+    public func setFinderCut(_ on: Bool) {
+        update { $0.finderCut = on }
     }
 
     public func setClipboardEnabled(_ on: Bool) {

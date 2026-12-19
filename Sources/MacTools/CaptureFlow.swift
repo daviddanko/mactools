@@ -144,6 +144,10 @@ final class CaptureFlow {
             case .selected(let rect):
                 self.selection = rect
                 self.send(.selectionMade)
+            case .text(let rect):
+                let image = Crop.image(frame, selection: rect)
+                self.send(.selectionCancelled)
+                if let image { self.copyText(in: image, on: frame) }
             }
         }
         self.overlay = overlay
@@ -183,6 +187,35 @@ final class CaptureFlow {
             open: { [weak self] in self?.send(.previewOpened) },
             dismissed: { [weak self] in self?.send(.previewTimedOut) }
         )
+    }
+
+    /// ⌥ held while selecting: reads the area's text and copies it, with a
+    /// word from the notch either way.
+    private func copyText(in image: CGImage, on frame: Frame) {
+        let started = Date()
+        Task { [weak self] in
+            let text = await Task.detached(priority: .userInitiated) { TextRecognizer.text(in: image) }.value
+            guard let self else { return }
+            let lines = text.split(whereSeparator: \.isNewline).count
+            self.log.info("Text from screen: \(lines, privacy: .public) lines in \(Self.milliseconds(since: started), privacy: .public) ms")
+            if lines > 0 {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            }
+            guard let screen = ScreenInfo(displayID: frame.displayID) ?? ScreenInfo.containing(NSEvent.mouseLocation) else { return }
+            let first = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+            let content: PreviewContent = lines == 0
+                ? .message(title: "No text found", detail: "Nothing was copied", actionTitle: nil)
+                : .message(title: lines == 1 ? "Copied text" : "Copied \(lines) lines of text", detail: String(first.prefix(60)), actionTitle: nil)
+            self.messageShown = true
+            self.presenter.present(
+                content,
+                seconds: TimeInterval(self.settings().clamped().previewSeconds),
+                on: screen,
+                open: { [weak self] in self?.messageShown = false },
+                dismissed: { [weak self] in self?.messageShown = false }
+            )
+        }
     }
 
     private func openEditor() {

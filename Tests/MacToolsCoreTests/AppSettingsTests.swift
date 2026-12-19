@@ -125,6 +125,15 @@ import Testing
         #expect(back.anyExtra)
     }
 
+    @Test func finderCutIsOffByDefaultAndCountsAsAnExtra() throws {
+        #expect(!AppSettings.defaults.finderCut)
+        var s = AppSettings.defaults
+        s.finderCut = true
+        #expect(s.anyExtra)
+        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
+        #expect(back.finderCut)
+    }
+
     @Test func scrollSpeedDefaultsToFiveAndIsClamped() throws {
         #expect(AppSettings.defaults.scrollSpeed == 5)
         var s = AppSettings.defaults

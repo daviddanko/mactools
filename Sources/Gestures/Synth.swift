@@ -41,6 +41,9 @@ enum KeyCode {
     static let returnKey: CGKeyCode = 36
     static let left: CGKeyCode = 123
     static let right: CGKeyCode = 124
+    static let x: CGKeyCode = 7
+    static let c: CGKeyCode = 8
+    static let v: CGKeyCode = 9
 }
 
 /// Plays a `ScrollGlide` out as pixel scroll events, one per frame at 120 Hz,

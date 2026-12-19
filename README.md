@@ -11,6 +11,9 @@ doesn't do on its own. Needs macOS 26 or later.
 
 - **⇧⌘2 from any app** freezes the screen; drag an area and it's on the
   clipboard as a full-resolution PNG. Works over full-screen apps and video.
+- **Hold ⌥ while you drag** and the area's text is copied instead of the
+  picture: from anything on screen, read on this Mac. The border turns
+  dashed while ⌥ is held.
 - **A preview grows out of the notch.** Ignore it and it goes away, hover to
   keep it, click it to mark the image up.
 - **The editor** has a pen, arrows, rectangles and Redact, all in one bright
@@ -22,18 +25,30 @@ doesn't do on its own. Needs macOS 26 or later.
 **Clipboard history** (on by default; Settings → Clipboard)
 
 - **⇧⌘V opens what you copied** (text, images, files) on the screen you're
-  working on. Type to search; ↩ pastes into the app you were in, ⇧↩ pastes
-  as plain text (or the other way round with "Prefer pasting as plain
-  text"), ⌘1–⌘9 paste the first nine, ⌘⌫ deletes an item, Esc closes.
-- **Click an image** and the panel widens to show it; click text and it
-  narrows again (Space opens and closes the selected image too).
+  working on, in Light or Dark Mode as your Mac is. Type to search; ↩
+  pastes into the app you were in, ⇧↩ pastes as plain text (or the other
+  way round with "Prefer pasting as plain text"), a double-click pastes as
+  plain text, ⌘1–⌘9 paste the first nine, ⌘⌫ deletes an item, Esc closes.
+- **Click an item** and the panel widens to show all of it: the image, the
+  whole text, the files (Space opens and closes it too). A copied colour
+  like `#FF3366` shows as a swatch.
+- **Right-click an item** to paste it, paste it as plain text, copy it, pin
+  it, open a link, show files in Finder or delete it. Pinned items stay at
+  the top and are never deleted by age or by Clear History.
+- **Search finds text inside images:** each copied image is read once, in
+  the background, on this Mac. Matches light up in the list.
+- **Drag an item** out of the panel into any app.
 - **Kept for 3 months** by default (1 to 12, set in Settings), on this Mac
-  only, in ~/Library/Application Support/MacTools/Clipboard. Copies that a
+  only, in ~/Library/Application Support/MacTools/Clipboard; Settings shows
+  how many items there are and the space they take. Copies that a
   password manager marks as private aren't kept. "Update history after
   action" moves an item back to the top when you paste it.
 
-**Extras** (each off until you turn it on in Settings → Window Switcher or
-Mouse & Trackpad)
+**Extras** (each off until you turn it on in Settings → General, Window
+Switcher or Mouse & Trackpad)
+
+- **Cut and paste files in Finder:** ⌘X a file, then ⌘V in another folder
+  moves it, as on Windows. ⌘X while renaming still cuts text.
 
 - **⌘Tab shows every window**, not just every app: two VS Code windows are
   two icons. It looks like macOS's own switcher; the app's name shows under
@@ -60,7 +75,7 @@ Mouse & Trackpad)
   can be hidden in Settings → General; open MacTools again from Applications
   or Spotlight to bring Settings back.
 - **Settings** has five pages in a sidebar: General (launch at login, the
-  menu bar icon, permissions), Capture (shortcut, frost, preview time),
+  menu bar icon, cutting files in Finder, permissions), Capture (shortcut, frost, preview time),
   Clipboard (shortcut, pasting, how long to keep), Window Switcher, and Mouse & Trackpad (scrolling, speed, the mice,
   middle click). A page with a missing permission has an orange dot.
 
@@ -98,7 +113,7 @@ To update, run the same line and replace the app.
 | ↩ · ⇧↩ · ⌘1–⌘9 | In the history: paste · paste the other way · paste one of the first nine |
 | ⌘Tab · ⇧⌘Tab | Next · previous window (extra) |
 | ⌘C · ⌘S · ⌘W | Copy and close · Save to Downloads and close · Discard |
-| ⌥ (hold) | Select text |
+| ⌥ (hold) | While capturing: copy the area's text · In the editor: select text |
 | ⌘Z | Undo |
 
 ## Releases

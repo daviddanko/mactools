@@ -65,6 +65,18 @@ final class ClipboardStore {
         }
     }
 
+    /// Bytes on disk in `folder` and everything in it.
+    nonisolated static func size(of folder: URL) -> Int64 {
+        let keys: [URLResourceKey] = [.totalFileAllocatedSizeKey, .fileAllocatedSizeKey]
+        guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: keys) else { return 0 }
+        var total: Int64 = 0
+        for case let url as URL in files {
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            total += Int64(values?.totalFileAllocatedSize ?? values?.fileAllocatedSize ?? 0)
+        }
+        return total
+    }
+
     /// Files no item points to, left by a crash: removed at launch.
     func removeStrays(keeping history: ClipHistory) {
         let used = Set(history.items.flatMap(\.fileNames))

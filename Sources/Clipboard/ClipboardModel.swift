@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// What the history panel shows: the search, the items matching it, the
-/// selected one, and the image opened beside the list.
+/// selected one, the one under the mouse, and the item opened beside the list.
 @MainActor
 @Observable
 final class ClipboardModel {
@@ -10,13 +10,18 @@ final class ClipboardModel {
     private(set) var query = ""
     private(set) var results: [ClipItem] = []
     private(set) var selectedID: UUID?
-    /// The image shown in the pane beside the list, opened by clicking it.
+    /// The item shown whole in the pane beside the list, opened by clicking it.
     private(set) var previewID: UUID?
+    /// The row under the mouse, lit faintly.
+    private(set) var hoveredID: UUID?
     var preferPlainText = false
     var pasteAllowed = true
 
     /// The panel widens or narrows when the image pane opens or closes.
     @ObservationIgnored var onPreviewChange: (@MainActor () -> Void)?
+
+    /// The search's words, to light up in the rows and the pane.
+    var words: [String] { ClipHistory.words(query) }
 
     var selected: ClipItem? {
         results.first { $0.id == selectedID }
@@ -57,26 +62,35 @@ final class ClipboardModel {
         refilter(keepSelection: false)
     }
 
-    /// Up (-1) or down (+1) the list; the image pane follows to another image
-    /// and closes on text.
+    /// Up (-1) or down (+1) the list; an open pane follows the selection.
     func move(by step: Int) {
         guard !results.isEmpty else { return }
         let index = results.firstIndex { $0.id == selectedID } ?? -1
         let next = min(max(index + step, 0), results.count - 1)
         selectedID = results[next].id
-        if previewID != nil { setPreview(results[next].kind == .image ? results[next].id : nil) }
+        if previewID != nil { setPreview(results[next].id) }
     }
 
-    /// A click: selects the item; an image opens beside the list, text closes it.
+    /// A click: selects the item and opens it beside the list.
     func click(_ id: UUID) {
         selectedID = id
-        let item = results.first { $0.id == id }
-        setPreview(item?.kind == .image ? id : nil)
+        setPreview(results.contains { $0.id == id } ? id : nil)
     }
 
-    /// Space: opens or closes the selected image.
+    /// Selects without opening, as a right-click does.
+    func select(_ id: UUID) {
+        guard results.contains(where: { $0.id == id }) else { return }
+        selectedID = id
+        if previewID != nil { setPreview(id) }
+    }
+
+    func hover(_ id: UUID?) {
+        hoveredID = id
+    }
+
+    /// Space: opens or closes the selected item.
     func togglePreview() {
-        guard let selected, selected.kind == .image else { return }
+        guard let selected else { return }
         setPreview(previewID == nil ? selected.id : nil)
     }
 

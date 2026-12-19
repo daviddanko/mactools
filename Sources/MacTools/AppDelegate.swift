@@ -301,6 +301,10 @@ extension AppDelegate: SettingsHost {
         clipboard?.count ?? 0
     }
 
+    var clipboardBytes: Int64 {
+        clipboard?.bytes ?? 0
+    }
+
     func clearClipboardHistory() {
         clipboard?.clear()
     }
@@ -315,6 +319,7 @@ extension AppDelegate: SettingsHost {
             spaceScroll: s.spaceScroll,
             windowSwitcher: s.windowSwitcher,
             smoothScroll: s.smoothScroll,
+            finderCut: s.finderCut,
             reverseWheel: s.reversesScroll(connected: connectedMice),
             scrollSpeed: s.scrollSpeed
         )

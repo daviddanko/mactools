@@ -10,6 +10,7 @@ import os
 ///  - ⌃ + scroll moves one Space left or right, with the script's cooldowns;
 ///  - ⌘Tab opens the window switcher in place of the app switcher; moving
 ///    the mouse over one of its icons selects it;
+///  - ⌘X then ⌘V moves files in Finder;
 ///  - a mouse wheel scrolls smoothly, and the other way round for mice set to
 ///    reverse. Trackpad scrolling (continuous, with phases) is left alone.
 /// macOS turns a tap off when a callback is slow; the callback turns it back on,
@@ -21,19 +22,21 @@ public final class InputTap {
         public var spaceScroll = false
         public var windowSwitcher = false
         public var smoothScroll = false
+        public var finderCut = false
         /// The mouse in use now is set to reverse.
         public var reverseWheel = false
         /// How far one notch glides, 1–10.
         public var scrollSpeed = 5
-        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, reverseWheel: Bool = false, scrollSpeed: Int = 5) {
+        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, finderCut: Bool = false, reverseWheel: Bool = false, scrollSpeed: Int = 5) {
             self.middleClick = middleClick
             self.spaceScroll = spaceScroll
             self.windowSwitcher = windowSwitcher
             self.smoothScroll = smoothScroll
+            self.finderCut = finderCut
             self.reverseWheel = reverseWheel
             self.scrollSpeed = scrollSpeed
         }
-        public var any: Bool { middleClick || spaceScroll || windowSwitcher || smoothScroll || reverseWheel }
+        public var any: Bool { middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || reverseWheel }
     }
 
     public private(set) var features = Features()
@@ -41,6 +44,7 @@ public final class InputTap {
 
     private let switcher = WindowSwitcher()
     private let smoother = SmoothScroller()
+    private let finderCut = FinderCut()
     private var port: CFMachPort?
     private var source: CFRunLoopSource?
     private var gate = SpaceScrollGate()
@@ -160,6 +164,7 @@ public final class InputTap {
             if features.windowSwitcher { switcher.handleMove(at: event.location) }
             return true
         case .keyDown, .flagsChanged:
+            if type == .keyDown && features.finderCut && finderCut.handle(event, flags: flags) { return false }
             if features.windowSwitcher && switcher.handle(type, event, flags: flags) { return false }
             return true
         case .scrollWheel where features.spaceScroll && flags == .maskControl:

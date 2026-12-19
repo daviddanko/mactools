@@ -21,6 +21,8 @@ public protocol SettingsHost: AnyObject {
     var connectedMice: [String] { get }
     /// Items in the clipboard history.
     var clipboardCount: Int { get }
+    /// Disk the clipboard history takes.
+    var clipboardBytes: Int64 { get }
     func clearClipboardHistory()
     /// MacTools may press ⌘V in other apps, to paste from the history.
     var pasteAllowed: Bool { get }

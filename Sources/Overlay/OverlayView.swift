@@ -2,9 +2,10 @@ import AppKit
 import QuartzCore
 
 final class OverlayView: NSView {
-    static let hintString = "Drag to capture  ·  Esc cancels"
+    static let hintString = "Drag to capture  ·  Hold ⌥ to copy text  ·  Esc cancels"
 
-    var onSelect: (@MainActor (CGRect) -> Void)?
+    /// The selection, and whether ⌥ was held to copy its text.
+    var onSelect: (@MainActor (CGRect, Bool) -> Void)?
     var onCancel: (@MainActor () -> Void)?
 
     private let root = CALayer()
@@ -19,6 +20,8 @@ final class OverlayView: NSView {
     private var start: CGPoint?
     private var selection: CGRect = .zero
     private var locked = false
+    /// ⌥ is held: the selection copies text, and its border is dashed.
+    private var textMode = false
 
     init(frame: CGRect, sharp: CGImage, backdropImage: CGImage, contentsScale: CGFloat) {
         super.init(frame: frame)
@@ -116,6 +119,7 @@ final class OverlayView: NSView {
         guard !locked else { return }
         start = convert(event.locationInWindow, from: nil)
         selection = .zero
+        textMode = event.modifierFlags.contains(.option)
         update()
     }
 
@@ -134,7 +138,14 @@ final class OverlayView: NSView {
             update()
             return
         }
-        onSelect?(selection)
+        onSelect?(selection, event.modifierFlags.contains(.option))
+    }
+
+    override func flagsChanged(with event: NSEvent) {
+        let held = event.modifierFlags.contains(.option)
+        guard held != textMode, !locked else { return }
+        textMode = held
+        update()
     }
 
     override func keyDown(with event: NSEvent) {
@@ -162,6 +173,7 @@ final class OverlayView: NSView {
             return
         }
         hint.isHidden = true
+        border.lineDashPattern = textMode ? [6, 4] : nil
         holeMask.path = CGPath(rect: selection, transform: nil)
         border.path = CGPath(rect: selection.insetBy(dx: 0.5, dy: 0.5), transform: nil)
     }

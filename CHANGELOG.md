@@ -5,17 +5,31 @@ This file keeps the summary.
 
 ## 1.2
 
-A clipboard history.
+A clipboard history, and text from anywhere on screen.
+
+- **Hold ⌥ while dragging a capture** to copy the area's text instead of
+  the picture; the notch says how many lines it copied.
 
 - **⇧⌘V** opens everything you copied (text, images, files) on the screen
   you're working on. Type to search; ↩ pastes into the app you were in,
   ⇧↩ as plain text, ⌘1–⌘9 paste the first nine, ⌘⌫ deletes.
-- **Click an image** to see it: the panel widens with the image beside the
-  list, and narrows again when you click text.
+- **Click an item** to see all of it beside the list: the image, the whole
+  text (code in a fixed-width font), the files, or a copied colour as a
+  swatch.
+- **Right-click** an item to paste, paste as plain text, copy, pin, open a
+  link, show files in Finder or delete. Pinned items stay at the top.
+  A double-click pastes as plain text.
+- **Search finds text inside images**, read once per image in the
+  background, and lights up what matched.
+- **Drag** an item out into any app; the row under the mouse lights up.
+- The panel follows Light or Dark Mode, its close button is at the top
+  left, and long thin images are sharp.
 - **Settings → Clipboard:** the shortcut, "Update history after action",
   "Prefer pasting as plain text", how long to keep items (1 to 12 months,
-  3 by default) and Clear History. Passwords that apps mark as private are
-  never kept.
+  3 by default), how many items and how much space, and Clear History.
+  Passwords that apps mark as private are never kept.
+- **Cut and paste files in Finder** (Settings → General): ⌘X, then ⌘V
+  moves them.
 - **Esc** closes the whole history, also while an image is open.
 - **Settings** has macOS's own window buttons at the top of the sidebar, and
   follows Light or Dark Mode: light grey in Light Mode, the dark grey as

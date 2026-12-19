@@ -198,13 +198,17 @@ struct SettingsView: View {
             ExtraToggle(title: "Show menu bar icon", help: "Reopen MacTools to get it back.", isOn: model.settings.showMenuBarIcon) { model.setShowMenuBarIcon($0) }
         }
 
+        SettingsSection(title: "Finder") {
+            ExtraToggle(title: "Cut and paste files", help: "⌘X a file, then ⌘V where it should go: it moves, as on Windows.", isOn: model.settings.finderCut) { model.setFinderCut($0) }
+        }
+
         SettingsSection(title: "Permissions") {
             PermissionRow(title: "Screen Recording", help: "To see the screen when you capture.", allowed: model.screenRecordingAllowed) {
                 model.openScreenRecordingSettings()
             }
             if model.extrasNeedAccess || model.clipboardNeedsAccess {
                 SettingsDivider()
-                PermissionRow(title: Self.accessName, help: "For pasting from the clipboard history, the switcher, middle click and scrolling.", allowed: false) {
+                PermissionRow(title: Self.accessName, help: "For pasting from the clipboard history, cutting files, the switcher, middle click and scrolling.", allowed: false) {
                     model.openAccessibilitySettings()
                 }
             }
@@ -287,7 +291,7 @@ struct SettingsView: View {
         }
 
         if clip.enabled {
-            SettingsSection(title: "Pasting", footer: "Type to search; ↩ pastes, ⇧↩ pastes the other way, ⌘1–⌘9 paste the first nine. Click an image to see it.") {
+            SettingsSection(title: "Pasting", footer: "Type to search. ↩ or ⌘1–⌘9 paste, ⇧↩ pastes the other way, and a double-click pastes as plain text. Click an item to see all of it; right-click to pin or delete it.") {
                 ExtraToggle(title: "Update history after action", help: "Move an item to the top of the history after a copy or paste action.", isOn: clip.moveToTop) { model.setMoveToTop($0) }
                 SettingsDivider()
                 ExtraToggle(title: "Prefer pasting as plain text", help: "Use the default paste shortcut for plain-text paste actions.", isOn: clip.preferPlainText) { model.setPreferPlainText($0) }
@@ -306,7 +310,7 @@ struct SettingsView: View {
                 SettingsRow {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Clear history")
-                        SettingsHelp(text: model.clipboardCount == 1 ? "1 item" : "\(model.clipboardCount) items")
+                        SettingsHelp(text: model.clipboardSummary)
                     }
                 } trailing: {
                     Button("Clear…") { model.confirmClear = true }
@@ -315,7 +319,7 @@ struct SettingsView: View {
                         .confirmationDialog("Clear the clipboard history?", isPresented: Binding(get: { model.confirmClear }, set: { model.confirmClear = $0 })) {
                             Button("Clear History", role: .destructive) { model.clearClipboardHistory() }
                         } message: {
-                            Text("All \(model.clipboardCount) items are deleted.")
+                            Text("Every item is deleted except the pinned ones.")
                         }
                 }
             }
@@ -325,7 +329,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var switcher: some View {
         let model = model
-        if model.extrasNeedAccess && model.settings.windowSwitcher {
+        if warns(.switcher) {
             AccessBanner { model.openAccessibilitySettings() }
         }
         SettingsSection {

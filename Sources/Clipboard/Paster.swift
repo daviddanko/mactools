@@ -37,7 +37,11 @@ enum Paster {
             guard let name = item.imageFile, let png = try? Data(contentsOf: files(name)) else { return }
             let entry = NSPasteboardItem()
             entry.setData(png, forType: .png)
-            if let tiff = NSBitmapImageRep(data: png)?.tiffRepresentation { entry.setData(tiff, forType: .tiff) }
+            // TIFF only if an app asks for it: converting a big image takes a
+            // moment, and most apps take the PNG.
+            let provider = TIFFProvider(png: png)
+            TIFFProvider.current = provider
+            _ = entry.setDataProvider(provider, forTypes: [.tiff])
             pasteboard.writeObjects([entry])
         case .files:
             if plain {
@@ -58,6 +62,22 @@ enum Paster {
             event.setIntegerValueField(.eventSourceUserData, value: tag)
             event.post(tap: .cghidEventTap)
         }
+    }
+}
+
+/// Makes the TIFF of a pasted image when an app asks for one. Kept alive
+/// until the next paste replaces it. AppKit may call it on any thread.
+final class TIFFProvider: NSObject, NSPasteboardItemDataProvider, @unchecked Sendable {
+    nonisolated(unsafe) static var current: TIFFProvider?
+    private let png: Data
+
+    init(png: Data) {
+        self.png = png
+    }
+
+    func pasteboard(_ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType) {
+        guard type == .tiff, let tiff = NSBitmapImageRep(data: png)?.tiffRepresentation else { return }
+        item.setData(tiff, forType: .tiff)
     }
 }
 

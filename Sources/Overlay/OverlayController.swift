@@ -5,6 +5,8 @@ import Imaging
 public enum OverlayResult: Equatable {
     case cancelled
     case selected(CGRect)
+    /// Selected with ⌥ held: copy the area's text, not the picture.
+    case text(CGRect)
 }
 
 @MainActor
@@ -34,7 +36,7 @@ public final class OverlayController {
         self.fadeDuration = fadeDuration
         self.onFinish = onFinish
         log.debug("Backdrop strength \(strength, privacy: .public) rendered in \(renderMs, privacy: .public) ms")
-        view.onSelect = { [weak self] rect in self?.select(rect) }
+        view.onSelect = { [weak self] rect, text in self?.select(rect, text: text) }
         view.onCancel = { [weak self] in self?.finish(.cancelled) }
     }
 
@@ -66,13 +68,13 @@ public final class OverlayController {
         previousApp.activate()
     }
 
-    private func select(_ rect: CGRect) {
+    private func select(_ rect: CGRect, text: Bool) {
         guard !finished else { return }
         finished = true
         view.flash(rect)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(110))
-            self?.onFinish(.selected(rect))
+            self?.onFinish(text ? .text(rect) : .selected(rect))
         }
     }
 

@@ -11,6 +11,7 @@ final class FakeHost: SettingsHost {
     var tried: [Shortcut] = []
     var triedKinds: [ShortcutKind] = []
     var clipboardCount = 3
+    var clipboardBytes: Int64 = 2_500_000
     var pasteAllowed = true
     var cleared = 0
     var problem: ShortcutProblem?
