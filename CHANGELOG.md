@@ -15,8 +15,10 @@ Window snapping, as on Windows.
   it fills the half.
 - **Settings → Windows** (was Window Switcher) has the switch, the keys
   (⌥⌘, ⌃⌥ or ⌃⌘) and the suggestions. Off until you turn it on.
-- **A mouse wheel notch goes as far as with Mac Mouse Fix:** 85 px at the
-  default speed, up from 60.
+- **Mouse wheel scrolling uses Mac Mouse Fix's real default numbers**, read
+  from its source (Smoothness High, Speed Medium): a notch goes 90 px, up
+  from 60; quick notches up to twice that, timed as it does; and flicks in a
+  row speed up further, as its fast scroll does.
 - **Settings has a Dock icon** while it's open, as Mac Mouse Fix does.
 
 ## 1.2

@@ -66,10 +66,11 @@ or Mouse & Trackpad)
   Appearance makes it.
 - **Three-finger middle click** on the trackpad.
 - **⌃ + scroll switches Spaces**, one Space per notch.
-- **Smooth scrolling** for a mouse wheel, modelled on Mac Mouse Fix's
-  default: each notch glides 85 px instead of jumping, up to twice that when
-  you spin fast, and goes as far in every app. A speed slider (1–10) sets the
-  distance. The trackpad is unchanged.
+- **Smooth scrolling** for a mouse wheel, with Mac Mouse Fix's default
+  numbers (Smoothness High, Speed Medium, from its source): each notch glides
+  90 px instead of jumping, up to twice that when you spin fast, and flicks
+  in a row speed up further, as its fast scroll does. It goes as far in every
+  app. A speed slider (1–10) sets the distance; 5 is Mac Mouse Fix's Medium. The trackpad is unchanged.
 - **Reverse scrolling per mouse:** every mouse you connect is listed in
   Settings, each with its own switch; with two connected, the newer one
   decides. A

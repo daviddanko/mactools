@@ -187,59 +187,128 @@ public enum SwitcherFilter {
     }
 }
 
-/// Smooth scrolling for a mouse wheel, modelled on Mac Mouse Fix's default
-/// (Smoothness Regular, Speed Medium): a lone notch goes a set distance in
-/// pixels, 60 at the default speed; notches coming quickly go further, up to
-/// twice as far at about 65 a second, rising evenly with the notches per
-/// second. The distance is handed out frame by frame, quickly at first and
-/// then easing off, so the page glides there. Turning the wheel the other way
+/// Smooth scrolling for a mouse wheel, as Mac Mouse Fix does it by default
+/// (Smoothness High, Speed Medium; numbers from its source, `ScrollConfig`,
+/// `ScrollAnalyzer` and `Scroll.m`):
+///  - a lone notch goes 90 px at the default speed;
+///  - notches coming quickly go further, rising evenly with the notches per
+///    second from 6.25 a second (160 ms apart) to twice as far at 66.7 a
+///    second (15 ms apart), the time between notches averaged over the last
+///    three;
+///  - "fast scroll": a flick of three or more notches that follows another
+///    flick within 600 ms, the wheel turning at 12 notches a second or more,
+///    counts up; from the third such flick each goes further, 1.33 ×, then
+///    2 ×, 3.4 ×, 6.2 × and on.
+/// The distance is handed out frame by frame, quickly at first and then
+/// easing off, so the page glides there. Turning the wheel the other way
 /// drops what's left. Pure logic, so it can be tested without a mouse.
 public struct ScrollGlide: Sendable {
-    /// One lone notch goes `speed` × this many pixels: 85 at the default 5,
-    /// as far as one notch goes with Mac Mouse Fix (4 rows of a list where
-    /// 60 went under 3).
-    public static let pixelsPerSpeed = 17.0
+    /// One lone notch goes `speed` × this many pixels: 90 at the default 5,
+    /// Mac Mouse Fix's Medium speed.
+    public static let pixelsPerSpeed = 18.0
     /// Notches further apart than this are each on their own: no speed-up.
     public static let slowGap = 0.16
     /// Notches this close together go `maxBoost` × as far.
     public static let fastGap = 0.015
     public static let maxBoost = 2.0
+    /// A flick: at least this many notches after its first, each within `slowGap`.
+    public static let flickNotches = 2
+    /// Flicks further apart than this don't add up.
+    public static let flickGap = 0.6
+    /// Nor do flicks while the wheel turns slower than this, in notches a second.
+    public static let flickRate = 12.0
     /// Time constant of the ease-out: about 95 % of the way there after 3 × this.
     public static let easing = 0.075
     /// Pixels in one line, for the line fields of a scroll event (macOS's own figure).
     public static let pixelsPerLine: Int64 = 10
 
-    /// How much further a notch goes, `gap` seconds after the one before.
+    /// How much further a notch goes when notches come `gap` seconds apart.
     public static func boost(gap: Double) -> Double {
         guard gap < slowGap else { return 1 }
         let slowest = 1 / slowGap, fastest = 1 / fastGap
-        let rate = 1 / max(gap, 1e-6)
+        let rate = 1 / max(gap, fastGap)
         return 1 + (maxBoost - 1) * min(1, (rate - slowest) / (fastest - slowest))
+    }
+
+    /// How much further a notch goes after `flicks` flicks in a row: Mac
+    /// Mouse Fix's `ScrollSpeedupCurve(swipeThreshold: 2, initialSpeedup:
+    /// 1.33, exponentialSpeedup: 7.5)`, taken at `flicks + 1`.
+    public static func fastScroll(flicks: Int) -> Double {
+        let threshold = 2.0, initial = 1.33, exponential = 7.5, base = 1.1
+        let x = Double(flicks + 1)
+        guard x >= threshold else { return 1 }
+        let a = (initial - 1) / (pow(base, exponential) - 1)
+        return min(a * pow(base, (x - threshold) * exponential) + 1 - a, 100_000)
+    }
+
+    /// Keeps count of a wheel's notches as Mac Mouse Fix's `ScrollAnalyzer`
+    /// does: the time between them, averaged, and the flicks in a row.
+    public struct Notches: Sendable, Equatable {
+        var previous = -Double.infinity
+        var direction = 0.0
+        /// Notches in this flick after its first.
+        var inFlick = 0
+        var flicks = 0
+        var sequenceNotches = 0
+        var sequenceStart = 0.0
+        var gaps: [Double] = []
+
+        /// A notch: the averaged time since the ones before (nil for the first
+        /// of a flick), and the flicks in a row.
+        mutating func add(direction: Double, at now: Double) -> (gap: Double?, flicks: Int) {
+            if direction != self.direction {
+                self = Notches()
+                self.direction = direction
+            }
+            let gap = max(now - previous, 0.001)
+            sequenceNotches += 1
+            if gap > ScrollGlide.slowGap {
+                var counts = inFlick >= ScrollGlide.flickNotches && gap <= ScrollGlide.flickGap
+                if counts { counts = Double(sequenceNotches) / (now - sequenceStart) >= ScrollGlide.flickRate }
+                if counts {
+                    flicks += 1
+                } else {
+                    flicks = 0
+                    sequenceStart = now
+                    sequenceNotches = 0
+                }
+                inFlick = 0
+            } else {
+                inFlick += 1
+            }
+            previous = now
+            if inFlick == 0 {
+                // Primed with the slowest gap, as Mac Mouse Fix does at Smoothness High.
+                gaps = [ScrollGlide.slowGap]
+                return (nil, flicks)
+            }
+            gaps.append(gap)
+            if gaps.count > 3 { gaps.removeFirst() }
+            return (gaps.reduce(0, +) / Double(gaps.count), flicks)
+        }
     }
 
     public struct Axis: Sendable, Equatable {
         var remaining = 0.0
         var carry = 0.0
-        var lastNotch = -Double.infinity
-        var lastDirection = 0.0
+        var notches = Notches()
         /// Pixels not yet matched by whole lines (negative once overpaid), and
         /// which way lines round, set by the first.
         var linePixels: Int64 = 0
         var lineDirection: Int64 = 0
 
-        mutating func add(_ notches: Int64, distance: Double, at now: Double) {
-            guard notches != 0 else { return }
-            let direction = notches > 0 ? 1.0 : -1.0
+        mutating func add(_ count: Int64, distance: Double, at now: Double) {
+            guard count != 0 else { return }
+            let direction = count > 0 ? 1.0 : -1.0
             if remaining * direction < 0 {
                 remaining = 0
                 carry = 0
                 linePixels = 0
                 lineDirection = 0
             }
-            let boost = direction == lastDirection ? ScrollGlide.boost(gap: now - lastNotch) : 1
-            lastNotch = now
-            lastDirection = direction
-            remaining += direction * distance * boost
+            let (gap, flicks) = notches.add(direction: direction, at: now)
+            let factor = ScrollGlide.boost(gap: gap ?? ScrollGlide.slowGap) * ScrollGlide.fastScroll(flicks: flicks)
+            remaining += direction * distance * factor
         }
 
         mutating func step(_ dt: Double) -> Int32 {

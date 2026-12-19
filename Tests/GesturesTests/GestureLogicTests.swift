@@ -227,16 +227,16 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
     }
 
     @Test func speedSetsTheDistanceAndSurvivesStop() {
-        #expect(ScrollGlide().pixelsPerNotch == 85, "the default goes as far as Mac Mouse Fix's")
+        #expect(ScrollGlide().pixelsPerNotch == 90, "Mac Mouse Fix's Medium speed at Smoothness High")
         var glide = ScrollGlide(speed: 8)
-        #expect(glide.pixelsPerNotch == 136)
+        #expect(glide.pixelsPerNotch == 144)
         glide.add(dx: 0, dy: 1, at: 0)
-        #expect(play(&glide).y == 136)
+        #expect(play(&glide).y == 144)
         glide.stop()
         #expect(glide.speed == 8)
         glide.speed = 2
         glide.add(dx: 0, dy: 1, at: 1)
-        #expect(play(&glide).y == 34)
+        #expect(play(&glide).y == 36)
     }
 
     @Test func speedUpRisesWithNotchesPerSecondToTwice() {
@@ -260,9 +260,47 @@ private func pts(_ n: Int, dx: Float = 0) -> [ThreeFingerTap.Point] {
             pixels += Int(frame.y)
             lines += frame.linesY
         }
-        #expect(pixels == -60)
-        #expect(lines == -6, "the lines add up to the pixels over the glide")
+        #expect(pixels == -90)
+        #expect(lines == -9, "the lines add up to the pixels over the glide")
         #expect(first.map { $0.linesY <= -1 } == true, "the first frame gives at least one line")
+    }
+
+    @Test func theGapIsAveragedOverTheLastThreeAsMacMouseFixDoes() {
+        var n = ScrollGlide.Notches()
+        #expect(n.add(direction: 1, at: 0).gap == nil)
+        // Primed with 0.16: the second notch averages 0.16 and 0.04.
+        #expect(abs(n.add(direction: 1, at: 0.04).gap! - 0.1) < 1e-9)
+        #expect(abs(n.add(direction: 1, at: 0.06).gap! - (0.16 + 0.04 + 0.02) / 3) < 1e-9)
+        #expect(abs(n.add(direction: 1, at: 0.08).gap! - (0.04 + 0.02 + 0.02) / 3) < 1e-9)
+        #expect(n.add(direction: -1, at: 0.1).gap == nil, "turning back starts again")
+    }
+
+    @Test func aNotchAfterAPauseGoesTheBaseDistance() {
+        var glide = ScrollGlide()
+        glide.add(dx: 0, dy: 1, at: 0)
+        _ = play(&glide)
+        glide.add(dx: 0, dy: 1, at: 0.5)
+        #expect(play(&glide).y == 90)
+    }
+
+    @Test func flicksInARowSpeedUpAsFastScroll() {
+        #expect(ScrollGlide.fastScroll(flicks: 0) == 1)
+        #expect(ScrollGlide.fastScroll(flicks: 1) == 1)
+        #expect(abs(ScrollGlide.fastScroll(flicks: 2) - 1.33) < 1e-9)
+        #expect(abs(ScrollGlide.fastScroll(flicks: 3) - 2.0) < 0.01)
+        #expect(ScrollGlide.fastScroll(flicks: 4) > 3.3)
+        // Flicks of four notches 20 ms apart, a flick every 250 ms.
+        var n = ScrollGlide.Notches()
+        var counted: [Int] = []
+        for flick in 0..<4 {
+            for notch in 0..<4 {
+                let r = n.add(direction: 1, at: Double(flick) * 0.25 + Double(notch) * 0.02)
+                if notch == 0 { counted.append(r.flicks) }
+            }
+        }
+        #expect(counted == [0, 1, 2, 3])
+        // A slow pause breaks the run.
+        #expect(n.add(direction: 1, at: 2.5).flicks == 0)
     }
 
     @Test func sidewaysWorksToo() {
