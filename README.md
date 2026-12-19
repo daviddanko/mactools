@@ -1,3 +1,5 @@
+<img src=".github/icon.svg" width="128" alt="MacTools icon">
+
 # MacTools
 
 A small macOS menu-bar app: a screenshot tool, plus a few things macOS
@@ -33,10 +35,22 @@ Mouse & Trackpad, or from the menu bar icon's menu)
   you spin fast, and goes as far in every app. A speed slider (1–10) sets the
   distance. The trackpad is unchanged.
 - **Reverse scrolling per mouse:** every mouse you connect is listed in
-  Settings, each with its own switch, and the one connected decides. A
+  Settings, each with its own switch; with two connected, the newer one
+  decides. A
   keyboard that says it's a mouse too can be hidden from its ··· menu (and
   shown again from the ··· by the list's title). The trackpad keeps macOS's
   Natural Scrolling setting.
+
+**Menu bar and Settings**
+
+- **The menu bar icon's menu** captures, ticks each extra on or off (Reverse
+  Scrolling names the mouse in use), warns when a permission is missing, and
+  opens Settings. The icon can be hidden; open MacTools again from
+  Applications or Spotlight to bring Settings back.
+- **Settings** has four pages in a sidebar: General (launch at login, the
+  menu bar icon, permissions), Capture (shortcut, frost, preview time),
+  Window Switcher, and Mouse & Trackpad (scrolling, speed, the mice,
+  middle click). A page with a missing permission has an orange dot.
 
 ## Install
 

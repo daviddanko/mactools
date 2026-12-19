@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 /// MacTools: three blades fanned from one pivot on a graphite tile. The
 /// design is on a 100-unit grid with y pointing down; the tile is 10…90.
+/// .github/icon.svg draws the same for the README: change both together.
 let pivot = CGPoint(x: 32, y: 70)
 let blade = CGRect(x: 27.5, y: 26, width: 9, height: 44)
 let bladeAngles: [CGFloat] = [10, 40, 70]
