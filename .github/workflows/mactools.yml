@@ -18,6 +18,10 @@ on:
         description: Count the build number up (otherwise the current build is replaced)
         type: boolean
         default: false
+      commit:
+        description: Build this commit instead, to rebuild an older version's release (it isn't made the latest)
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -37,6 +41,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+          ref: ${{ inputs.commit || github.sha }}
 
       - name: Read the version
         id: version
@@ -62,8 +67,23 @@ jobs:
         run: |
           version="${{ steps.version.outputs.version }}"
           tag="${{ steps.version.outputs.tag }}"
+          sha=$(git rev-parse HEAD)
+          # A rebuild of an older version (the commit input) leaves the latest release as it is.
+          latest=true
+          if [ -n "${{ inputs.commit }}" ]; then latest=false; fi
           api="https://api.github.com/repos/${{ github.repository }}"
           auth=(-H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json")
+          # A GitHub API call that prints GitHub's answer when it fails.
+          call() {
+            local out
+            out=$(curl -sS -w '\n%{http_code}' "${auth[@]}" "$@") || return 1
+            local code=${out##*$'\n'} body=${out%$'\n'*}
+            if [ "$code" -ge 400 ]; then
+              echo "GitHub answered $code to $*: $body" >&2
+              return 1
+            fi
+            printf '%s' "$body"
+          }
           existing=$(curl -sS "${auth[@]}" "$api/releases/tags/$tag")
           id=$(jq -r '.id // empty' <<<"$existing")
           if [ -n "$id" ]; then
@@ -95,17 +115,19 @@ jobs:
             echo "curl -fL $url -o /tmp/MacTools.dmg && open /tmp/MacTools.dmg"
             echo '```'
           } > "$RUNNER_TEMP/notes.md"
-          fields=$(jq -n --arg name "MacTools $version (build $build)" --rawfile body "$RUNNER_TEMP/notes.md" \
-            '{name: $name, body: $body, make_latest: "true"}')
+          fields=$(jq -n --arg name "MacTools $version (build $build)" --rawfile body "$RUNNER_TEMP/notes.md" --arg latest "$latest" \
+            '{name: $name, body: $body, make_latest: $latest}')
           if [ -n "$id" ]; then
-            jq -n --arg sha "$GITHUB_SHA" '{sha: $sha, force: true}' \
-              | curl -fsS -X PATCH "${auth[@]}" "$api/git/refs/tags/$tag" --data-binary @- >/dev/null
-            release=$(curl -fsS -X PATCH "${auth[@]}" "$api/releases/$id" --data-binary "$fields")
+            # Move the tag only when it points elsewhere.
+            current=$(call "$api/git/ref/tags/$tag" | jq -r '.object.sha // empty')
+            if [ "$current" != "$sha" ]; then
+              call -X PATCH "$api/git/refs/tags/$tag" --data-binary "$(jq -n --arg sha "$sha" '{sha: $sha, force: true}')" >/dev/null
+            fi
+            release=$(call -X PATCH "$api/releases/$id" --data-binary "$fields")
             jq -r '.assets[] | select(.name == "MacTools.dmg") | .id' <<<"$release" \
-              | while read -r asset; do curl -fsS -X DELETE "${auth[@]}" "$api/releases/assets/$asset"; done
+              | while read -r asset; do call -X DELETE "$api/releases/assets/$asset" >/dev/null; done
           else
-            release=$(jq --arg tag "$tag" --arg sha "$GITHUB_SHA" '. + {tag_name: $tag, target_commitish: $sha}' <<<"$fields" \
-              | curl -fsS -X POST "${auth[@]}" "$api/releases" --data-binary @-)
+            release=$(call -X POST "$api/releases" --data-binary "$(jq --arg tag "$tag" --arg sha "$sha" '. + {tag_name: $tag, target_commitish: $sha}' <<<"$fields")")
           fi
           upload=$(jq -r '.upload_url | sub("\\{.*"; "")' <<<"$release")
           curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/x-apple-diskimage" \
