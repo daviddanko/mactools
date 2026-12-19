@@ -186,15 +186,6 @@ func text(_ s: String, at seconds: TimeInterval = 0, app: String? = nil) -> Clip
         #expect(m.results.count == 3)
     }
 
-    @Test func textModeOpensTheSelectedItemAndResetEndsIt() {
-        let m = model(["a", "b"])
-        m.toggleTextMode()
-        #expect(m.textMode)
-        #expect(m.preview?.id == m.selected?.id)
-        m.reset()
-        #expect(!m.textMode)
-    }
-
     @Test func deleteWordDropsTheLastWord() {
         let m = model(["apple pie", "banana"])
         m.type("apple pie  ")

@@ -46,16 +46,8 @@ struct ClipboardView: View {
         .frame(height: Self.height)
         .font(.system(size: 13))
         .foregroundStyle(Color.primary.opacity(0.92))
-        .background(model.textMode || model.optionHeld ? Self.solid : Self.fill)
-        .pointerStyle(model.textMode ? .horizontalText : nil)
+        .background(Self.fill)
     }
-
-    /// The fill with nothing showing through: in text mode, and while ⌥ is held.
-    static let solid = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.115, green: 0.115, blue: 0.125, alpha: 1)
-            : NSColor(srgbRed: 0.955, green: 0.955, blue: 0.96, alpha: 1)
-    })
 
     private var list: some View {
         VStack(spacing: 0) {
@@ -91,12 +83,6 @@ struct ClipboardView: View {
                     .padding(.leading, -8)
             }
             Spacer(minLength: 0)
-            if model.textMode {
-                Text(model.copied ? "Copied" : "Select text to copy it · ⌥ leaves")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color.primary.opacity(0.45))
-                    .lineLimit(1)
-            }
             if !model.pasteAllowed {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.system(size: 12))

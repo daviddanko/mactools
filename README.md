@@ -12,8 +12,9 @@ doesn't do on its own. Needs macOS 26 or later.
 - **⇧⌘2 from any app** freezes the screen; drag an area and it's on the
   clipboard as a full-resolution PNG. Works over full-screen apps and video.
 - **Hold ⌥ while you drag** and the area's text is copied instead of the
-  picture: from anything on screen, read on this Mac. The border turns
-  dashed while ⌥ is held.
+  picture: from anything on screen, read on this Mac. While ⌥ is held the
+  screen loses its blur so you can read the text, the pointer becomes an
+  I-beam and the border turns dashed.
 - **A preview grows out of the notch.** Ignore it and it goes away, hover to
   keep it, click it to mark the image up.
 - **The editor** has a pen, arrows, rectangles and Redact, all in one bright
@@ -29,11 +30,7 @@ doesn't do on its own. Needs macOS 26 or later.
   pastes into the app you were in, ⇧↩ pastes as plain text (or the other
   way round with "Prefer pasting as plain text"), a double-click pastes as
   plain text, ⌘⌫ deletes a word of the search, Esc closes. Delete an item
-  from its right-click menu. Hold ⌥ and the panel goes solid while you do;
-  tap ⌥ to select text in the opened item: the
-  panel goes solid, the pointer becomes an I-beam and letting go of the mouse
-  copies what you selected; tap ⌥ again
-  or press Esc to leave.
+  from its right-click menu.
 - **Click an item** and the panel widens to show all of it: the image, the
   whole text, the files (Space opens and closes it too). A copied colour
   like `#FF3366` shows as a swatch.

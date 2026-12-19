@@ -7,21 +7,14 @@ import AppKit
 @MainActor
 final class ClipboardPanel: NSPanel {
     enum Key: Equatable {
-        case up, down, paste(alternate: Bool), backspace, deleteWord, textMode
+        case up, down, paste(alternate: Bool), backspace, deleteWord
         case escape, close, space, text(String)
     }
 
     var onKey: (@MainActor (Key) -> Void)?
-    /// Option went down or up.
-    var onOption: (@MainActor (Bool) -> Void)?
     /// A right-click (or Control-click) in the panel; true if a menu was shown.
     var onRightClick: (@MainActor (NSEvent) -> Bool)?
-    /// A click or drag in the panel has ended.
-    var onMouseUp: (@MainActor () -> Void)?
     var onResign: (@MainActor () -> Void)?
-
-    /// Option went down with nothing else held, and no key or click since.
-    private var optionAlone = false
 
     init(size: CGSize) {
         super.init(contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -66,30 +59,11 @@ final class ClipboardPanel: NSPanel {
         let rightClick = event.type == .rightMouseDown
             || (event.type == .leftMouseDown && event.modifierFlags.contains(.control))
         if rightClick, onRightClick?(event) == true { return }
-        switch event.type {
-        case .flagsChanged:
-            // A tap of Option on its own (down and up, nothing in between)
-            // switches text mode, so ⌥⌫ and ⌥-clicks don't.
-            let mods = event.modifierFlags.intersection([.command, .option, .control, .shift])
-            onOption?(mods.contains(.option))
-            if mods == .option {
-                optionAlone = true
-            } else {
-                if mods.isEmpty, optionAlone { onKey?(.textMode) }
-                optionAlone = false
-            }
-        case .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel:
-            optionAlone = false
-        default: break
-        }
         if event.type == .keyDown, let key = Self.key(keyCode: event.keyCode, flags: event.modifierFlags, characters: event.characters) {
             onKey?(key)
             return
         }
         super.sendEvent(event)
-        // A text selection may follow the drag in its own loop, so the
-        // mouse-up never comes through here: mouse-down returns after it.
-        if event.type == .leftMouseDown || event.type == .leftMouseUp { onMouseUp?() }
     }
 
     override func resignKey() {

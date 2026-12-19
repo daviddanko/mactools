@@ -20,8 +20,16 @@ final class OverlayView: NSView {
     private var start: CGPoint?
     private var selection: CGRect = .zero
     private var locked = false
-    /// ⌥ is held: the selection copies text, and its border is dashed.
-    private var textMode = false
+    /// ⌥ is held: the selection copies text, and its border is dashed; the
+    /// screen loses its blur, to read the text, and the pointer is an I-beam.
+    private var textMode = false {
+        didSet {
+            guard textMode != oldValue else { return }
+            setBlurred(!textMode)
+            window?.invalidateCursorRects(for: self)
+            claimCursor()
+        }
+    }
 
     init(frame: CGRect, sharp: CGImage, backdropImage: CGImage, contentsScale: CGFloat) {
         super.init(frame: frame)
@@ -87,7 +95,7 @@ final class OverlayView: NSView {
     }
 
     func fadeIn(duration: CFTimeInterval) {
-        for sublayer in [backdrop, hint] {
+        for sublayer in textMode ? [hint] : [backdrop, hint] {
             let fade = CABasicAnimation(keyPath: "opacity")
             fade.fromValue = 0
             fade.toValue = 1
@@ -100,10 +108,24 @@ final class OverlayView: NSView {
 
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .crosshair) }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: cursor) }
+
+    private var cursor: NSCursor { textMode ? .iBeam : .crosshair }
 
     func claimCursor() {
-        NSCursor.crosshair.set()
+        cursor.set()
+    }
+
+    /// Fades the blurred copy of the screen in or out.
+    private func setBlurred(_ blurred: Bool) {
+        let target: Float = blurred ? 1 : 0
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = backdrop.presentation()?.opacity ?? backdrop.opacity
+        fade.toValue = target
+        fade.duration = 0.15
+        fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        backdrop.add(fade, forKey: "fade")
+        backdrop.opacity = target
     }
 
     override func cursorUpdate(with event: NSEvent) {

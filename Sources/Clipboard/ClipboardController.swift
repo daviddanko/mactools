@@ -176,29 +176,9 @@ public final class ClipboardController {
         log.info("Clipboard history opened")
     }
 
-    /// In text mode, letting go of the mouse copies what's selected. It
-    /// goes through the responder chain to the selectable text, as ⌘C
-    /// would, and isn't added to the history (it's already in there).
-    private func copySelection() {
-        guard model.textMode else { return }
-        let before = NSPasteboard.general.changeCount
-        NSApp.sendAction(#selector(NSText.copy(_:)), to: nil, from: nil)
-        guard NSPasteboard.general.changeCount != before,
-              NSPasteboard.general.string(forType: .string)?.isEmpty == false else { return }
-        watcher.ignoreCurrentChange()
-        model.showCopied()
-    }
-
-    /// Dragging selects text in text mode instead of moving the panel.
-    private func toggleTextMode() {
-        model.toggleTextMode()
-        panel?.isMovableByWindowBackground = !model.textMode
-    }
-
     private func close() {
         guard let panel, panel.isVisible else { return }
         panel.orderOut(nil)
-        panel.isMovableByWindowBackground = true
         model.closePreview()
     }
 
@@ -228,8 +208,6 @@ public final class ClipboardController {
         panel.contentView = shape
         panel.onKey = { [weak self] key in self?.handle(key) }
         panel.onResign = { [weak self] in self?.close() }
-        panel.onMouseUp = { [weak self] in self?.copySelection() }
-        panel.onOption = { [weak self] held in self?.model.optionHeld = held }
         panel.onRightClick = { [weak self] event in self?.showMenu(for: event) ?? false }
         return panel
     }
@@ -244,8 +222,7 @@ public final class ClipboardController {
         case .deleteWord: model.deleteWord()
         case .escape:
             // An open image doesn't hold Esc back: it closes the whole panel.
-            if model.textMode { toggleTextMode() } else if model.preview == nil, !model.query.isEmpty { model.clearQuery() } else { close() }
-        case .textMode: toggleTextMode()
+            if model.preview == nil, !model.query.isEmpty { model.clearQuery() } else { close() }
         case .close: close()
         case .space:
             if model.query.isEmpty { model.togglePreview() } else { model.type(" ") }

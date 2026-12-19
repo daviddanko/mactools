@@ -14,14 +14,6 @@ final class ClipboardModel {
     private(set) var previewID: UUID?
     /// The row under the mouse, lit faintly.
     private(set) var hoveredID: UUID?
-    /// Tapping Option: the panel goes solid and the pointer an I-beam, for
-    /// selecting text in the opened item and copying it with ⌘C.
-    private(set) var textMode = false
-    /// Option is held: the panel goes solid while it is, to read the text.
-    var optionHeld = false
-    /// Briefly true after text mode copied a selection.
-    private(set) var copied = false
-    @ObservationIgnored private var copiedTask: Task<Void, Never>?
     var preferPlainText = false
     var pasteAllowed = true
 
@@ -50,8 +42,6 @@ final class ClipboardModel {
     /// The panel opens: a new search, the newest item selected.
     func reset() {
         query = ""
-        textMode = false
-        optionHeld = false
         refilter(keepSelection: false)
         setPreview(nil)
     }
@@ -110,22 +100,6 @@ final class ClipboardModel {
     func togglePreview() {
         guard let selected else { return }
         setPreview(previewID == nil ? selected.id : nil)
-    }
-
-    /// Opens the selected item too, as that's where the text is.
-    func toggleTextMode() {
-        textMode.toggle()
-        if textMode, previewID == nil, let selected { setPreview(selected.id) }
-    }
-
-    func showCopied() {
-        copied = true
-        copiedTask?.cancel()
-        copiedTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.2))
-            guard !Task.isCancelled else { return }
-            self?.copied = false
-        }
     }
 
     func closePreview() {
