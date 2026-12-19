@@ -22,7 +22,7 @@ func drawCentered(_ text: String, size fontSize: CGFloat, weight: CGFloat, alpha
     let font = CTFontCreateCopyWithAttributes(base, fontSize, nil, descriptor)
     let attributed = NSAttributedString(string: text, attributes: [
         NSAttributedString.Key(kCTFontAttributeName as String): font,
-        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(0xffffff, alpha),
+        NSAttributedString.Key(kCTForegroundColorAttributeName as String): color(0x1d1d1f, alpha),
     ])
     let line = CTLineCreateWithAttributedString(attributed)
     let width = CTLineGetTypographicBounds(line, nil, nil, nil)
@@ -34,13 +34,13 @@ func drawBackground(scale: CGFloat) -> CGImage? {
     let space = CGColorSpace(name: CGColorSpace.sRGB)!
     guard let context = CGContext(data: nil, width: Int(size.width * scale), height: Int(size.height * scale), bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
     context.scaleBy(x: scale, y: scale)
-    context.setFillColor(color(0x19191b))
+    context.setFillColor(color(0xf5f5f7))
     context.fill(CGRect(origin: .zero, size: size))
 
     let y = size.height - 190
     let start = CGPoint(x: 222, y: y)
     let end = CGPoint(x: 338, y: y)
-    context.setStrokeColor(color(0xffffff, 0.4))
+    context.setStrokeColor(color(0x1d1d1f, 0.3))
     context.setLineWidth(3)
     context.setLineCap(.round)
     context.setLineJoin(.round)
@@ -51,8 +51,8 @@ func drawBackground(scale: CGFloat) -> CGImage? {
     context.addLine(to: CGPoint(x: end.x - 12, y: y - 11))
     context.strokePath()
 
-    drawCentered("Drag MacTools to Applications", size: 15, weight: 0.3, alpha: 0.85, topY: 305, in: context)
-    drawCentered("First open: System Settings → Privacy & Security → Open Anyway", size: 11, weight: 0, alpha: 0.5, topY: 333, in: context)
+    drawCentered("Drag MacTools to Applications", size: 15, weight: 0.3, alpha: 0.9, topY: 305, in: context)
+    drawCentered("First open: System Settings → Privacy & Security → Open Anyway", size: 11, weight: 0, alpha: 0.55, topY: 333, in: context)
     return context.makeImage()
 }
 
