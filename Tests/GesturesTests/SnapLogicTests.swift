@@ -27,6 +27,12 @@ import Testing
         #expect(SnapLogic.move(pressed: .left, snapped: .left, canRestore: true, screen: 1, screens: 2) == .snap(.right, screen: 0))
     }
 
+    @Test func aCarriedWindowIsCentredAndFits() {
+        let next = CGRect(x: 1511, y: 0, width: 1920, height: 1055)
+        #expect(SnapLogic.centered(CGSize(width: 1000, height: 700), in: next) == CGRect(x: 2011, y: 178, width: 1000, height: 700))
+        #expect(SnapLogic.centered(CGSize(width: 3000, height: 700), in: next).width == 1920)
+    }
+
     @Test func findsMacOSTilingItemsByShortcut() {
         #expect(SnapLogic.tileAction(modifiers: 12, key: 123, glyph: nil, char: nil) == .left)
         #expect(SnapLogic.tileAction(modifiers: 12, key: nil, glyph: 0x65, char: nil) == .right)

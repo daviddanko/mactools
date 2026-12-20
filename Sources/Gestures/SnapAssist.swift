@@ -40,6 +40,8 @@ final class SnapAssist {
         loadThumbnails(for: windows, width: model.card.width)
     }
 
+    var isOpen: Bool { panel?.isVisible == true }
+
     func close() {
         thumbnails?.cancel()
         thumbnails = nil

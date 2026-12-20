@@ -69,6 +69,14 @@ enum SnapLogic {
         return CGRect(x: (cursor.x - across * size.width).rounded(), y: frame.minY, width: size.width, height: size.height)
     }
 
+    /// A window of `size` in the middle of a screen's visible area, no larger
+    /// than it.
+    static func centered(_ size: CGSize, in visible: CGRect) -> CGRect {
+        let width = min(size.width, visible.width)
+        let height = min(size.height, visible.height)
+        return CGRect(x: (visible.midX - width / 2).rounded(), y: (visible.midY - height / 2).rounded(), width: width, height: height)
+    }
+
     /// Which of macOS's tiling items a menu item is, from its shortcut:
     /// ⌃ alone (Accessibility's control and no-command bits; the fn key has
     /// none) with ←, → or R. Arrows come as a virtual key, a menu glyph or
