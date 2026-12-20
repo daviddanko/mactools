@@ -171,10 +171,6 @@ public final class SettingsModel {
         update { $0.spaceScroll = on }
     }
 
-    public func setSpaceScrollReverse(_ on: Bool) {
-        update { $0.spaceScrollReverse = on }
-    }
-
     public func setWindowSwitcher(_ on: Bool) {
         update { $0.windowSwitcher = on }
     }
