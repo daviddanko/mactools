@@ -27,6 +27,21 @@ import Testing
         #expect(SnapLogic.move(pressed: .left, snapped: .left, canRestore: true, screen: 1, screens: 2) == .snap(.right, screen: 0))
     }
 
+    @Test func aDragThatKeepsTheSizeIsAMove() {
+        let start = CGRect(x: 0, y: 25, width: 755, height: 957)
+        #expect(SnapLogic.isMove(from: start, to: start.offsetBy(dx: 30, dy: 10)))
+        #expect(!SnapLogic.isMove(from: start, to: start))
+        #expect(!SnapLogic.isMove(from: start, to: CGRect(x: 0, y: 25, width: 700, height: 957)))
+    }
+
+    @Test func draggingAwayBringsTheOldSizeBackUnderTheCursor() {
+        let dragged = CGRect(x: 40, y: 60, width: 755, height: 957)
+        let cursor = CGPoint(x: 40 + 755 / 4, y: 70)
+        let back = SnapLogic.unsnapped(CGSize(width: 1000, height: 700), from: dragged, cursor: cursor)
+        #expect(back == CGRect(x: (cursor.x - 250).rounded(), y: 60, width: 1000, height: 700))
+        #expect(back.minX <= cursor.x && cursor.x <= back.maxX)
+    }
+
     @Test func columnsKeepCardsLarge() {
         #expect(SnapLogic.columns(count: 1, in: CGSize(width: 700, height: 900)) == 1)
         #expect(SnapLogic.columns(count: 2, in: CGSize(width: 700, height: 900)) == 1)

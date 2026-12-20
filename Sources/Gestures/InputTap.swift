@@ -11,7 +11,8 @@ import os
 ///  - ⌘Tab opens the window switcher in place of the app switcher; moving
 ///    the mouse over one of its icons selects it;
 ///  - ⌘X then ⌘V moves files in Finder;
-///  - ⌥⌘← and ⌥⌘→ snap the front window to a half (`WindowSnapper`);
+///  - ⌥⌘← and ⌥⌘→ snap the front window to a half (`WindowSnapper`), and
+///    dragging a snapped window away gives it its old size back;
 ///  - a mouse wheel scrolls smoothly, and the other way round for mice set to
 ///    reverse. Trackpad scrolling (continuous, with phases) is left alone.
 /// macOS turns a tap off when a callback is slow; the callback turns it back on,
@@ -102,7 +103,7 @@ public final class InputTap {
         if port != nil { return true }
         // Before 27.3 AXIsProcessTrusted answers; from 27.3 only creating the tap does.
         if !AccessibilityAccess.usesProtectionOverride, !AccessibilityAccess.granted { return false }
-        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .mouseMoved, .scrollWheel, .keyDown, .flagsChanged]
+        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .leftMouseDragged, .mouseMoved, .scrollWheel, .keyDown, .flagsChanged]
         let mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         guard let port = CGEvent.tapCreate(
@@ -173,8 +174,12 @@ public final class InputTap {
 
         switch type {
         case .leftMouseDown, .leftMouseUp:
+            if features.snapHalves { snapper.mouse(type, at: event.location) }
             if features.windowSwitcher && switcher.handleMouse(type, at: event.location) { return false }
             return handleClick(type, event)
+        case .leftMouseDragged:
+            if features.snapHalves { snapper.mouse(type, at: event.location) }
+            return true
         case .mouseMoved:
             if features.windowSwitcher { switcher.handleMove(at: event.location) }
             return true

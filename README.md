@@ -52,8 +52,9 @@ doesn't do on its own. Needs macOS 26 or later.
 or Mouse & Trackpad)
 
 - **Snap windows to halves**, as ⊞← and ⊞→ on Windows: ⌥⌘← or ⌥⌘→ fills
-  that half of the screen; the other arrow puts the window back as it was,
-  the same arrow again moves it to the next screen. The empty half then
+  that half of the screen; the other arrow, or dragging the window away
+  with the mouse, puts it back at its old size; the same arrow again moves
+  it to the next screen. The empty half then
   shows the other windows on that screen: click one (or pick it with the
   arrows and ↩) to fill it, or press Esc to cancel the snap: the window goes
   back to its old size and place. The keys can be ⌃⌥ or ⌃⌘

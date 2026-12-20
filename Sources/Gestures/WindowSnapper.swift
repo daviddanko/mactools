@@ -6,7 +6,9 @@ import MacToolsCore
 /// front window takes the left or right half of its screen; the other arrow
 /// puts it back as it was; the same arrow again carries it to the next
 /// screen. After a snap the other half offers the other windows on that
-/// screen to fill it (`SnapAssist`); Esc there undoes the snap. Windows are moved through Accessibility.
+/// screen to fill it (`SnapAssist`); Esc there undoes the snap. Dragging a
+/// snapped window away with the mouse gives it its old size back. Windows
+/// are moved through Accessibility.
 @MainActor
 final class WindowSnapper {
     var keys: SnapKeys = .commandOption
@@ -17,6 +19,16 @@ final class WindowSnapper {
     private var remembered: [CGWindowID: (original: CGRect, snapped: CGRect)] = [:]
     private let assist = SnapAssist()
     private let log = Log.logger("snap")
+
+    /// A press on a window MacTools snapped, watched until the drag shows
+    /// whether it moves the window.
+    private struct Drag {
+        let id: CGWindowID
+        let pid: pid_t
+        let start: CGRect
+        let from: CGPoint
+    }
+    private var drag: Drag?
 
     /// True when the key press was a snap, and is swallowed.
     func handle(_ event: CGEvent, flags: CGEventFlags) -> Bool {
@@ -33,6 +45,69 @@ final class WindowSnapper {
 
     func cancel() {
         assist.close()
+        drag = nil
+    }
+
+    /// Left button presses, drags and releases. Only a press on a snapped
+    /// window is followed, and only for its first 40 points: a window drag
+    /// moves the window at once, so a drag that hasn't by then selects text
+    /// or the like.
+    func mouse(_ type: CGEventType, at point: CGPoint) {
+        switch type {
+        case .leftMouseDown:
+            drag = remembered.isEmpty ? nil : grab(at: point)
+        case .leftMouseDragged:
+            guard let drag else { return }
+            guard let now = Self.bounds(of: drag.id) else {
+                self.drag = nil
+                return
+            }
+            if SnapLogic.isMove(from: drag.start, to: now) {
+                self.drag = nil
+                Task { @MainActor [weak self] in self?.unsnap(drag) }
+            } else if now.size != drag.start.size || hypot(point.x - drag.from.x, point.y - drag.from.y) > 40 {
+                self.drag = nil
+            }
+        default:
+            drag = nil
+        }
+    }
+
+    /// The snapped window under the cursor, if the press is on one that is
+    /// still where the snap left it.
+    private func grab(at point: CGPoint) -> Drag? {
+        guard let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else { return nil }
+        for entry in info {
+            guard (entry[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let dict = entry[kCGWindowBounds as String] as? NSDictionary,
+                  let bounds = CGRect(dictionaryRepresentation: dict as CFDictionary),
+                  bounds.contains(point) else { continue }
+            guard (entry[kCGWindowLayer as String] as? Int) == 0,
+                  let id = entry[kCGWindowNumber as String] as? CGWindowID,
+                  let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
+                  pid != ProcessInfo.processInfo.processIdentifier,
+                  let memory = remembered[id], SnapLogic.close(bounds, memory.snapped) else { return nil }
+            return Drag(id: id, pid: pid, start: bounds, from: point)
+        }
+        return nil
+    }
+
+    private static func bounds(of id: CGWindowID) -> CGRect? {
+        guard let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
+              let dict = info.first?[kCGWindowBounds as String] as? NSDictionary else { return nil }
+        return CGRect(dictionaryRepresentation: dict as CFDictionary)
+    }
+
+    /// Out of the event tap's callback, so the tap isn't held up.
+    private func unsnap(_ drag: Drag) {
+        guard let memory = remembered[drag.id],
+              let window = AXWindows.window(drag.pid, id: drag.id),
+              let now = AXWindows.frame(of: window),
+              let cursor = CGEvent(source: nil)?.location else { return }
+        assist.close()
+        AXWindows.setFrame(window, SnapLogic.unsnapped(memory.original.size, from: now, cursor: cursor), pid: drag.pid)
+        remembered[drag.id] = nil
+        log.info("Window \(drag.id) dragged off its half, old size back")
     }
 
     private func snapFrontWindow(_ side: SnapSide) {

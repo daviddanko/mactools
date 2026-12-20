@@ -51,6 +51,20 @@ enum SnapLogic {
         return .snap(pressed.other, screen: next)
     }
 
+    /// Whether a window under a drag was moved, not resized: same size, new
+    /// place.
+    static func isMove(from start: CGRect, to now: CGRect) -> Bool {
+        abs(now.width - start.width) <= 1 && abs(now.height - start.height) <= 1
+            && (abs(now.minX - start.minX) >= 2 || abs(now.minY - start.minY) >= 2)
+    }
+
+    /// A snapped window dragged away gets its old size back, as on Windows:
+    /// its top stays put and the cursor keeps its place across the title bar.
+    static func unsnapped(_ size: CGSize, from frame: CGRect, cursor: CGPoint) -> CGRect {
+        let across = frame.width > 0 ? min(max((cursor.x - frame.minX) / frame.width, 0), 1) : 0.5
+        return CGRect(x: (cursor.x - across * size.width).rounded(), y: frame.minY, width: size.width, height: size.height)
+    }
+
     /// Columns for `count` cards in a box, so each card is as large as it
     /// can be with a 16:10 picture.
     static func columns(count: Int, in size: CGSize) -> Int {
