@@ -22,6 +22,7 @@ public final class InputTap {
     public struct Features: Equatable, Sendable {
         public var middleClick = false
         public var spaceScroll = false
+        public var spaceReverse = false
         public var windowSwitcher = false
         public var smoothScroll = false
         public var finderCut = false
@@ -32,9 +33,10 @@ public final class InputTap {
         public var reverseWheel = false
         /// How far one notch glides, 1–10.
         public var scrollSpeed = 5
-        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, finderCut: Bool = false, snapHalves: Bool = false, snapAssist: Bool = true, snapKeys: SnapKeys = .commandOption, reverseWheel: Bool = false, scrollSpeed: Int = 5) {
+        public init(middleClick: Bool = false, spaceScroll: Bool = false, spaceReverse: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, finderCut: Bool = false, snapHalves: Bool = false, snapAssist: Bool = true, snapKeys: SnapKeys = .commandOption, reverseWheel: Bool = false, scrollSpeed: Int = 5) {
             self.middleClick = middleClick
             self.spaceScroll = spaceScroll
+            self.spaceReverse = spaceReverse
             self.windowSwitcher = windowSwitcher
             self.smoothScroll = smoothScroll
             self.finderCut = finderCut
@@ -193,7 +195,8 @@ public final class InputTap {
             let delta = Self.spaceDelta(event)
             let notch = event.getIntegerValueField(.scrollWheelEventIsContinuous) == 0
             if let step = gate.step(delta: delta, at: ProcessInfo.processInfo.systemUptime, notch: notch) {
-                Synth.keyStroke(step == .left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
+                let left = (step == .left) != features.spaceReverse
+                Synth.keyStroke(left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
             }
             return false
         case .scrollWheel:

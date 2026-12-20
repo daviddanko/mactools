@@ -15,6 +15,8 @@ public struct AppSettings: VersionedSettings {
     /// The extras, all off by default. Each needs Accessibility.
     public var middleClick: Bool
     public var spaceScroll: Bool
+    /// ⌃ + scroll goes through Spaces the other way.
+    public var spaceScrollReverse: Bool
     public var windowSwitcher: Bool
     public var smoothScroll: Bool
     /// ⌘X then ⌘V moves files in Finder.
@@ -40,6 +42,7 @@ public struct AppSettings: VersionedSettings {
         showMenuBarIcon: Bool = true,
         middleClick: Bool = false,
         spaceScroll: Bool = false,
+        spaceScrollReverse: Bool = false,
         windowSwitcher: Bool = false,
         smoothScroll: Bool = false,
         finderCut: Bool = false,
@@ -57,6 +60,7 @@ public struct AppSettings: VersionedSettings {
         self.showMenuBarIcon = showMenuBarIcon
         self.middleClick = middleClick
         self.spaceScroll = spaceScroll
+        self.spaceScrollReverse = spaceScrollReverse
         self.windowSwitcher = windowSwitcher
         self.smoothScroll = smoothScroll
         self.finderCut = finderCut
@@ -70,7 +74,7 @@ public struct AppSettings: VersionedSettings {
 
     private enum CodingKeys: String, CodingKey {
         case shortcut, launchAtLogin, frost, previewSeconds, showMenuBarIcon
-        case middleClick, spaceScroll, windowSwitcher, smoothScroll, finderCut, snapHalves, snapAssist, snapKeys, mice, clipboard
+        case middleClick, spaceScroll, spaceScrollReverse, windowSwitcher, smoothScroll, finderCut, snapHalves, snapAssist, snapKeys, mice, clipboard
         /// Saved under a new name: the first build's `scrollSpeed` was on a
         /// coarser scale (20 px a step, now 12), so it starts again at 5.
         case scrollSpeed = "wheelSpeed"
@@ -88,6 +92,7 @@ public struct AppSettings: VersionedSettings {
             showMenuBarIcon: try c.decodeIfPresent(Bool.self, forKey: .showMenuBarIcon) ?? true,
             middleClick: try c.decodeIfPresent(Bool.self, forKey: .middleClick) ?? false,
             spaceScroll: try c.decodeIfPresent(Bool.self, forKey: .spaceScroll) ?? false,
+            spaceScrollReverse: try c.decodeIfPresent(Bool.self, forKey: .spaceScrollReverse) ?? false,
             windowSwitcher: try c.decodeIfPresent(Bool.self, forKey: .windowSwitcher) ?? false,
             smoothScroll: try c.decodeIfPresent(Bool.self, forKey: .smoothScroll) ?? false,
             finderCut: try c.decodeIfPresent(Bool.self, forKey: .finderCut) ?? false,

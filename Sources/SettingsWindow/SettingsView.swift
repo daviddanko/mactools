@@ -395,6 +395,10 @@ struct SettingsView: View {
             }
             SettingsDivider()
             ExtraToggle(title: "⌃ + scroll switches Spaces", help: "One Space per notch.", isOn: model.settings.spaceScroll) { model.setSpaceScroll($0) }
+            if model.settings.spaceScroll {
+                SettingsDivider()
+                ExtraToggle(title: "Reverse direction", help: "Scrolling down goes to the Space on the left.", isOn: model.settings.spaceScrollReverse) { model.setSpaceScrollReverse($0) }
+            }
         }
 
         let shown = model.settings.mice.filter { !$0.hidden }

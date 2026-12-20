@@ -53,13 +53,14 @@ import Testing
         let v3 = #"{"shortcut":{"keyCode":21,"modifiers":6},"launchAtLogin":true,"background":"dimmed","frost":7,"dim":3,"previewSeconds":3,"showMenuBarIcon":false}"#
         let decoded = try JSONDecoder().decode(AppSettings.self, from: Data(v3.utf8))
         #expect(!decoded.showMenuBarIcon && decoded.frost == 7)
-        #expect(!decoded.middleClick && !decoded.spaceScroll && !decoded.windowSwitcher)
+        #expect(!decoded.middleClick && !decoded.spaceScroll && !decoded.spaceScrollReverse && !decoded.windowSwitcher)
     }
 
     @Test func extrasRoundTrip() throws {
         var s = AppSettings.defaults
         s.middleClick = true
         s.windowSwitcher = true
+        s.spaceScrollReverse = true
         let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
         #expect(back == s)
     }
