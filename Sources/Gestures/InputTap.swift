@@ -192,8 +192,8 @@ public final class InputTap {
             return true
         case .scrollWheel where features.spaceScroll && flags == .maskControl:
             smoother.stop()
-            let delta = Self.spaceDelta(event)
             let notch = event.getIntegerValueField(.scrollWheelEventIsContinuous) == 0
+            let delta = Self.spaceDelta(event) * (notch && features.reverseWheel ? -1 : 1)
             if let step = gate.step(delta: delta, at: ProcessInfo.processInfo.systemUptime, notch: notch) {
                 let left = (step == .left) != features.spaceReverse
                 Synth.keyStroke(left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
