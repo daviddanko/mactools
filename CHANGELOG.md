@@ -17,6 +17,9 @@ Window snapping, as on Windows.
 - **⌘Tab goes by the windows you used last**, as on macOS and Windows: a
   quick ⌘Tab takes you to the window you were in before, and another brings
   you back, also across screens and Spaces.
+- **⌘Tab to a full-screen app now goes there:** picking a window on
+  another Space (a full-screen app's, say) moves you to that Space, where
+  before the app became active but the screen stayed put.
 - **Settings → Windows** (was Window Switcher) has the switch, the keys
   (⌥⌘, ⌃⌥ or ⌃⌘) and the suggestions. Off until you turn it on.
 - **Mouse wheel scrolling uses Mac Mouse Fix's real default numbers**, read

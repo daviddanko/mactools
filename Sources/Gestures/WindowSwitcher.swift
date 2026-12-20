@@ -262,20 +262,52 @@ final class WindowSwitcher {
     /// window as its key window first, then the window is raised: activating
     /// the app last would put its previous key window back on top, so with two
     /// VS Code windows ⌘Tab would land on the wrong one.
+    ///
+    /// A window that isn't on screen (on another Space, such as a full-screen
+    /// app's, or minimised) gets its app activated first: that is what makes
+    /// macOS move to the Space the window is on. Bringing the window forward
+    /// through SkyLight alone leaves you on the Space you're on, and
+    /// Accessibility doesn't list windows on other Spaces, so it can't raise it
+    /// either. The window itself is brought forward once the Space has moved.
     static func focus(_ window: SwitcherWindow) {
         WindowHistory.shared.touch(window.id)
-        let app = AXUIElementCreateApplication(window.pid)
+        guard isOnScreen(window.id) else {
+            let app = AXUIElementCreateApplication(window.pid)
+            AXUIElementSetAttributeValue(app, "AXFrontmost" as CFString, kCFBooleanTrue)
+            _ = NSRunningApplication(processIdentifier: window.pid)?.activate()
+            switcherLog.notice("\(window.app, privacy: .public) window \(window.id) is off screen: app activated to move to its Space")
+            let pid = window.pid, id = window.id
+            DispatchQueue.main.asyncAfter(deadline: .now() + spaceMoveDelay) {
+                MainActor.assumeIsolated { bringForward(pid: pid, id: id) }
+            }
+            return
+        }
+        bringForward(pid: window.pid, id: window.id)
+    }
+
+    /// How long macOS takes to slide to another Space before the window can be raised there.
+    static let spaceMoveDelay: TimeInterval = 0.35
+
+    private static func isOnScreen(_ id: CGWindowID) -> Bool {
+        guard let info = CGWindowListCopyWindowInfo(.optionIncludingWindow, id) as? [[String: Any]],
+              let entry = info.first
+        else { return false }
+        return entry[kCGWindowIsOnscreen as String] as? Bool ?? false
+    }
+
+    private static func bringForward(pid: pid_t, id: CGWindowID) {
+        let app = AXUIElementCreateApplication(pid)
         var value: CFTypeRef?
         var element: AXUIElement?
         if AXUIElementCopyAttributeValue(app, "AXWindows" as CFString, &value) == .success, let windows = value as? [AXUIElement] {
-            element = windows.first { AXWindowID.of($0) == window.id }
+            element = windows.first { AXWindowID.of($0) == id }
         }
         if let element {
             AXUIElementSetAttributeValue(element, "AXMinimized" as CFString, kCFBooleanFalse)
         }
-        if !FrontWindow.bring(pid: window.pid, window: window.id) {
+        if !FrontWindow.bring(pid: pid, window: id) {
             AXUIElementSetAttributeValue(app, "AXFrontmost" as CFString, kCFBooleanTrue)
-            _ = NSRunningApplication(processIdentifier: window.pid)?.activate()
+            _ = NSRunningApplication(processIdentifier: pid)?.activate()
         }
         if let element {
             AXUIElementSetAttributeValue(element, "AXMain" as CFString, kCFBooleanTrue)
