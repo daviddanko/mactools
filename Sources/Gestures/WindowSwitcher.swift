@@ -258,21 +258,30 @@ final class WindowSwitcher {
         return ids.isEmpty ? nil : ids
     }
 
-    /// Brings one window forward: un-minimise and raise it through
-    /// Accessibility, then make its app frontmost.
+    /// Brings one window forward. The app is brought to the front with that
+    /// window as its key window first, then the window is raised: activating
+    /// the app last would put its previous key window back on top, so with two
+    /// VS Code windows ⌘Tab would land on the wrong one.
     static func focus(_ window: SwitcherWindow) {
         WindowHistory.shared.touch(window.id)
         let app = AXUIElementCreateApplication(window.pid)
         var value: CFTypeRef?
+        var element: AXUIElement?
         if AXUIElementCopyAttributeValue(app, "AXWindows" as CFString, &value) == .success, let windows = value as? [AXUIElement] {
-            for element in windows where AXWindowID.of(element) == window.id {
-                AXUIElementSetAttributeValue(element, "AXMinimized" as CFString, kCFBooleanFalse)
-                AXUIElementPerformAction(element, "AXRaise" as CFString)
-                AXUIElementSetAttributeValue(element, "AXMain" as CFString, kCFBooleanTrue)
-            }
+            element = windows.first { AXWindowID.of($0) == window.id }
         }
-        AXUIElementSetAttributeValue(app, "AXFrontmost" as CFString, kCFBooleanTrue)
-        _ = NSRunningApplication(processIdentifier: window.pid)?.activate()
+        if let element {
+            AXUIElementSetAttributeValue(element, "AXMinimized" as CFString, kCFBooleanFalse)
+        }
+        if !FrontWindow.bring(pid: window.pid, window: window.id) {
+            AXUIElementSetAttributeValue(app, "AXFrontmost" as CFString, kCFBooleanTrue)
+            _ = NSRunningApplication(processIdentifier: window.pid)?.activate()
+        }
+        if let element {
+            AXUIElementSetAttributeValue(element, "AXMain" as CFString, kCFBooleanTrue)
+            AXUIElementSetAttributeValue(app, "AXFocusedWindow" as CFString, element)
+            AXUIElementPerformAction(element, "AXRaise" as CFString)
+        }
     }
 }
 
@@ -292,6 +301,38 @@ enum WindowSpaces {
               let spaces = copySpaces(connection(), allSpaces, [NSNumber(value: id)] as CFArray)?.takeRetainedValue()
         else { return nil }
         return CFArrayGetCount(spaces) > 0
+    }
+}
+
+/// Makes an app frontmost with one given window as its key window, as AltTab
+/// does: private SkyLight calls, looked up at run time. False when they are
+/// missing, so the caller falls back to plain activation.
+enum FrontWindow {
+    private typealias ProcessForPID = @convention(c) (pid_t, UnsafeMutablePointer<ProcessSerialNumber>) -> OSStatus
+    private typealias SetFront = @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, CGWindowID, UInt32) -> CGError
+    private typealias PostEvent = @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, UnsafeMutablePointer<UInt8>) -> CGError
+    nonisolated(unsafe) private static let skyLight = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY)
+    private static let processForPID: ProcessForPID? = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "GetProcessForPID").map { unsafeBitCast($0, to: ProcessForPID.self) }
+    private static let setFront: SetFront? = skyLight.flatMap { dlsym($0, "_SLPSSetFrontProcessWithOptions") }.map { unsafeBitCast($0, to: SetFront.self) }
+    private static let postEvent: PostEvent? = skyLight.flatMap { dlsym($0, "SLPSPostEventRecordTo") }.map { unsafeBitCast($0, to: PostEvent.self) }
+    private static let userGenerated: UInt32 = 0x200
+
+    static func bring(pid: pid_t, window: CGWindowID) -> Bool {
+        guard let processForPID, let setFront, let postEvent else { return false }
+        var psn = ProcessSerialNumber()
+        guard processForPID(pid, &psn) == noErr, setFront(&psn, window, userGenerated) == .success else { return false }
+        var bytes = [UInt8](repeating: 0, count: 0xf8)
+        bytes[0x04] = 0xf8
+        bytes[0x3a] = 0x10
+        withUnsafeBytes(of: window.littleEndian) { id in
+            for (offset, byte) in id.enumerated() { bytes[0x3c + offset] = byte }
+        }
+        for offset in 0x20..<0x30 { bytes[offset] = 0xff }
+        bytes[0x08] = 0x01
+        _ = postEvent(&psn, &bytes)
+        bytes[0x08] = 0x02
+        _ = postEvent(&psn, &bytes)
+        return true
     }
 }
 
