@@ -349,7 +349,7 @@ struct SettingsView: View {
         }
 
         let keys = model.settings.snapKeys.symbols
-        SettingsSection(title: "Snapping", footer: model.settings.snapHalves ? "\(keys)← or \(keys)→ fills that half of the screen; the other arrow, or dragging it away, puts the window back as it was; the same arrow again moves it to the next screen." : nil) {
+        SettingsSection(title: "Snapping", footer: model.settings.snapHalves ? "\(keys)← or \(keys)→ fills that half of the screen; the other arrow, or dragging it away, puts the window back as it was; the same arrow again moves it to the next screen. Windows slide into place as with fn⌃← and fn⌃→." : nil) {
             ExtraToggle(title: "Snap windows to halves", help: "As ⊞← and ⊞→ on Windows.", isOn: model.settings.snapHalves) { model.setSnapHalves($0) }
             if model.settings.snapHalves {
                 SettingsDivider()

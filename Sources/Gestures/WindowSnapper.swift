@@ -7,8 +7,12 @@ import MacToolsCore
 /// puts it back as it was; the same arrow again carries it to the next
 /// screen. After a snap the other half offers the other windows on that
 /// screen to fill it (`SnapAssist`); Esc there undoes the snap. Dragging a
-/// snapped window away with the mouse gives it its old size back. Windows
-/// are moved through Accessibility.
+/// snapped window away with the mouse gives it its old size back.
+///
+/// Snaps and restores on one screen go through the app's own Window → Move &
+/// Resize menu (macOS's tiling, fn⌃← and fn⌃→), so they animate as macOS's do
+/// and macOS itself gives a dragged-off window its size back. Apps without
+/// that menu, and moves to another screen, are set through Accessibility.
 @MainActor
 final class WindowSnapper {
     var keys: SnapKeys = .commandOption
@@ -16,7 +20,19 @@ final class WindowSnapper {
 
     /// Where a window was before MacTools snapped it, and where the snap left
     /// it: it's put back only while it's still where the snap left it.
-    private var remembered: [CGWindowID: (original: CGRect, snapped: CGRect)] = [:]
+    /// `restorable` is false for a window that was on a half already, which
+    /// the other arrow carries across rather than puts back; Esc in Snap
+    /// Assist still puts it back. `native` snaps were macOS's tiling.
+    private struct Memory {
+        let original: CGRect
+        let snapped: CGRect
+        let side: SnapSide
+        let native: Bool
+        let restorable: Bool
+    }
+    private var remembered: [CGWindowID: Memory] = [:]
+    /// Windows whose tiling animation is still running: keys for them wait.
+    private var settling: Set<CGWindowID> = []
     private let assist = SnapAssist()
     private let log = Log.logger("snap")
 
@@ -39,7 +55,9 @@ final class WindowSnapper {
         case KeyCode.right: side = .right
         default: return false
         }
-        if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { snapFrontWindow(side) }
+        if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+            Task { @MainActor [weak self] in self?.snapFrontWindow(side) }
+        }
         return true
     }
 
@@ -86,7 +104,8 @@ final class WindowSnapper {
                   let id = entry[kCGWindowNumber as String] as? CGWindowID,
                   let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
                   pid != ProcessInfo.processInfo.processIdentifier,
-                  let memory = remembered[id], SnapLogic.close(bounds, memory.snapped) else { return nil }
+                  let memory = remembered[id], memory.restorable, !memory.native,
+                  SnapLogic.close(bounds, memory.snapped) else { return nil }
             return Drag(id: id, pid: pid, start: bounds, from: point)
         }
         return nil
@@ -118,34 +137,77 @@ final class WindowSnapper {
         let pid = app.processIdentifier
         guard let window = AXWindows.focused(pid), !AXWindows.isFullScreen(window),
               let frame = AXWindows.frame(of: window) else { return }
+        let id = AXWindowID.of(window)
+        if let id, settling.contains(id) { return }
         let screens = SnapScreen.all()
         guard let index = SnapScreen.index(for: frame, in: screens) else { return }
-        let id = AXWindowID.of(window)
-        let snapped = SnapLogic.side(of: frame, in: screens[index].visible)
         let memory = id.flatMap { remembered[$0] }
-        let canRestore = memory.map { SnapLogic.close(frame, $0.snapped) } ?? false
+        let stillSnapped = memory.map { SnapLogic.close(frame, $0.snapped) } ?? false
+        let canRestore = stillSnapped && memory?.restorable == true
+        let snapped = stillSnapped ? memory?.side : SnapLogic.side(of: frame, in: screens[index].visible)
 
         switch SnapLogic.move(pressed: side, snapped: snapped, canRestore: canRestore, screen: index, screens: screens.count) {
         case .none:
             return
         case .restore:
             guard let memory, let id else { return }
-            AXWindows.setFrame(window, memory.original, pid: pid)
             remembered[id] = nil
+            if memory.native, AXTile.press(.restore, pid: pid) {
+                settle(id, pid: pid, from: frame, fallback: memory.original) { _, _ in }
+            } else {
+                AXWindows.setFrame(window, memory.original, pid: pid)
+            }
             log.info("Restored window \(id)")
         case .snap(let to, let screenIndex):
             let screen = screens[screenIndex]
-            let original: CGRect? = canRestore ? memory?.original : (snapped == nil ? frame : nil)
-            AXWindows.setFrame(window, SnapLogic.half(to, of: screen.visible), pid: pid)
-            let actual = AXWindows.frame(of: window) ?? SnapLogic.half(to, of: screen.visible)
-            if let id {
-                remembered[id] = original.map { (original: $0, snapped: actual) }
-                log.info("Snapped window \(id) to the \(to == .left ? "left" : "right", privacy: .public) half of screen \(screenIndex)")
-                if assistOn {
-                    offer(to.other, on: screen, excluding: id) { [weak self] in
-                        self?.undo(window, id: id, pid: pid, to: original ?? frame, snapped: actual)
-                    }
+            let target = SnapLogic.half(to, of: screen.visible)
+            let original = (canRestore ? memory?.original : nil) ?? frame
+            let restorable = canRestore || snapped == nil
+            let record: @MainActor (CGRect, Bool) -> Void = { [weak self] actual, native in
+                guard let id else { return }
+                self?.remembered[id] = Memory(original: original, snapped: actual, side: to, native: native, restorable: restorable)
+            }
+            if let id, screenIndex == index, AXTile.press(to == .left ? .left : .right, pid: pid) {
+                settle(id, pid: pid, from: frame, fallback: target, then: record)
+            } else {
+                AXWindows.setFrame(window, target, pid: pid)
+                record(AXWindows.frame(of: window) ?? target, false)
+            }
+            guard let id else { return }
+            log.info("Snapped window \(id) to the \(to == .left ? "left" : "right", privacy: .public) half of screen \(screenIndex)")
+            if assistOn {
+                offer(to.other, on: screen, excluding: id) { [weak self] in
+                    self?.undo(id, pid: pid)
                 }
+            }
+        }
+    }
+
+    /// Waits out macOS's tiling animation, then hands on where the window
+    /// ended up. If the menu item did nothing (the window can't be tiled, or
+    /// the app ignores it), the window is set to `fallback` instead.
+    private func settle(_ id: CGWindowID, pid: pid_t, from start: CGRect, fallback: CGRect, then done: @escaping @MainActor (CGRect, Bool) -> Void) {
+        settling.insert(id)
+        Task { @MainActor [weak self] in
+            var last: CGRect?
+            var moved = false
+            for step in 1...16 {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard let window = AXWindows.window(pid, id: id), let now = AXWindows.frame(of: window) else { break }
+                if now != start { moved = true }
+                if moved, now == last { break }
+                if !moved, step >= 8 { break }
+                last = now
+            }
+            guard let self else { return }
+            self.settling.remove(id)
+            guard let window = AXWindows.window(pid, id: id) else { return }
+            if moved, let now = AXWindows.frame(of: window) {
+                done(now, true)
+            } else {
+                AXWindows.setFrame(window, fallback, pid: pid)
+                done(AXWindows.frame(of: window) ?? fallback, false)
+                self.log.info("Window \(id) didn't take macOS's tiling; set directly")
             }
         }
     }
@@ -158,25 +220,33 @@ final class WindowSnapper {
         guard !taken, !windows.isEmpty else { return }
         let cocoa = screen.cocoa(half)
         assist.offer(windows, in: cocoa, onPick: { [weak self] window in
-            self?.fill(half, with: window)
+            self?.fill(half, side: side, with: window)
         }, onCancel: onCancel)
     }
 
     /// Esc in Snap Assist: the window goes back to where it was before the
     /// snap (or before the snaps that carried it here), unless it has been
     /// moved since.
-    private func undo(_ window: AXUIElement, id: CGWindowID, pid: pid_t, to frame: CGRect, snapped: CGRect) {
-        guard let now = AXWindows.frame(of: window), SnapLogic.close(now, snapped) else { return }
-        AXWindows.setFrame(window, frame, pid: pid)
+    private func undo(_ id: CGWindowID, pid: pid_t) {
+        guard !settling.contains(id), let memory = remembered[id],
+              let window = AXWindows.window(pid, id: id),
+              let now = AXWindows.frame(of: window), SnapLogic.close(now, memory.snapped) else { return }
         remembered[id] = nil
+        if memory.native, AXTile.press(.restore, pid: pid) {
+            settle(id, pid: pid, from: now, fallback: memory.original) { _, _ in }
+        } else {
+            AXWindows.setFrame(window, memory.original, pid: pid)
+        }
         log.info("Snap of window \(id) cancelled")
     }
 
-    private func fill(_ half: CGRect, with window: SwitcherWindow) {
+    private func fill(_ half: CGRect, side: SnapSide, with window: SwitcherWindow) {
         guard let element = AXWindows.window(window.pid, id: window.id) else { return }
         let frame = AXWindows.frame(of: element)
         AXWindows.setFrame(element, half, pid: window.pid)
-        if let frame { remembered[window.id] = (original: frame, snapped: AXWindows.frame(of: element) ?? half) }
+        if let frame {
+            remembered[window.id] = Memory(original: frame, snapped: AXWindows.frame(of: element) ?? half, side: side, native: false, restorable: true)
+        }
         WindowSwitcher.focus(window)
         log.info("Filled the other half with window \(window.id)")
     }
@@ -258,6 +328,82 @@ struct SnapScreen {
 
     private static func flip(_ r: CGRect, _ height: CGFloat) -> CGRect {
         CGRect(x: r.minX, y: height - r.maxY, width: r.width, height: r.height)
+    }
+}
+
+/// macOS's own tiling, through the frontmost app's Window → Move & Resize
+/// menu: the items whose shortcuts are fn⌃←, fn⌃→ and fn⌃R. Pressing them
+/// acts on the app's key window, animated, and macOS remembers the size it
+/// had so a drag gives it back. Found once per app; apps without them (no
+/// standard Window menu) get nothing and are moved directly.
+@MainActor
+enum AXTile {
+    private static var items: [pid_t: [TileAction: AXUIElement]] = [:]
+
+    static func press(_ action: TileAction, pid: pid_t) -> Bool {
+        if let cached = items[pid] {
+            guard let item = cached[action] else { return false }
+            if AXUIElementPerformAction(item, kAXPressAction as CFString) == .success { return true }
+        }
+        let found = find(pid)
+        items[pid] = found
+        guard let item = found[action] else { return false }
+        return AXUIElementPerformAction(item, kAXPressAction as CFString) == .success
+    }
+
+    /// Looks two menus deep, from the right where the Window menu is: in a
+    /// submenu holding both the ← and → items.
+    private static func find(_ pid: pid_t) -> [TileAction: AXUIElement] {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.5)
+        guard let bar = AXTree.element(app, kAXMenuBarAttribute) else { return [:] }
+        for top in AXTree.children(bar).reversed() {
+            for menu in AXTree.children(top) {
+                for entry in AXTree.children(menu) {
+                    for submenu in AXTree.children(entry) {
+                        var found: [TileAction: AXUIElement] = [:]
+                        for item in AXTree.children(submenu) {
+                            guard let action = SnapLogic.tileAction(
+                                modifiers: AXTree.int(item, "AXMenuItemCmdModifiers"),
+                                key: AXTree.int(item, "AXMenuItemCmdVirtualKey"),
+                                glyph: AXTree.int(item, "AXMenuItemCmdGlyph"),
+                                char: AXTree.string(item, "AXMenuItemCmdChar")
+                            ), found[action] == nil else { continue }
+                            found[action] = item
+                        }
+                        if found[.left] != nil, found[.right] != nil { return found }
+                    }
+                }
+            }
+        }
+        return [:]
+    }
+}
+
+enum AXTree {
+    static func element(_ parent: AXUIElement, _ attribute: String) -> AXUIElement? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(parent, attribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        return unsafeBitCast(value, to: AXUIElement.self)
+    }
+
+    static func children(_ element: AXUIElement) -> [AXUIElement] {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &value) == .success else { return [] }
+        return value as? [AXUIElement] ?? []
+    }
+
+    static func int(_ element: AXUIElement, _ attribute: String) -> Int? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        return (value as? NSNumber)?.intValue
+    }
+
+    static func string(_ element: AXUIElement, _ attribute: String) -> String? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, attribute as CFString, &value) == .success else { return nil }
+        return value as? String
     }
 }
 

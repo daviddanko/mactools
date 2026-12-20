@@ -16,6 +16,10 @@ enum SnapMove: Equatable {
     case none
 }
 
+enum TileAction: Hashable {
+    case left, right, restore
+}
+
 enum SnapLogic {
     /// How far off a frame may be and still count as filling a half: apps
     /// that size in steps (Terminal) stop a little short.
@@ -63,6 +67,18 @@ enum SnapLogic {
     static func unsnapped(_ size: CGSize, from frame: CGRect, cursor: CGPoint) -> CGRect {
         let across = frame.width > 0 ? min(max((cursor.x - frame.minX) / frame.width, 0), 1) : 0.5
         return CGRect(x: (cursor.x - across * size.width).rounded(), y: frame.minY, width: size.width, height: size.height)
+    }
+
+    /// Which of macOS's tiling items a menu item is, from its shortcut:
+    /// ⌃ alone (Accessibility's control and no-command bits; the fn key has
+    /// none) with ←, → or R. Arrows come as a virtual key, a menu glyph or
+    /// AppKit's private-use character, depending on the app.
+    static func tileAction(modifiers: Int?, key: Int?, glyph: Int?, char: String?) -> TileAction? {
+        guard let modifiers, modifiers & 0x0F == 0x0C else { return nil }
+        if key == 123 || glyph == 0x64 || char == "\u{F702}" { return .left }
+        if key == 124 || glyph == 0x65 || char == "\u{F703}" { return .right }
+        if char?.uppercased() == "R" { return .restore }
+        return nil
     }
 
     /// Columns for `count` cards in a box, so each card is as large as it

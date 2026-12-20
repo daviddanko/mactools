@@ -27,6 +27,16 @@ import Testing
         #expect(SnapLogic.move(pressed: .left, snapped: .left, canRestore: true, screen: 1, screens: 2) == .snap(.right, screen: 0))
     }
 
+    @Test func findsMacOSTilingItemsByShortcut() {
+        #expect(SnapLogic.tileAction(modifiers: 12, key: 123, glyph: nil, char: nil) == .left)
+        #expect(SnapLogic.tileAction(modifiers: 12, key: nil, glyph: 0x65, char: nil) == .right)
+        #expect(SnapLogic.tileAction(modifiers: 12, key: nil, glyph: nil, char: "\u{F702}") == .left)
+        #expect(SnapLogic.tileAction(modifiers: 12, key: nil, glyph: nil, char: "R") == .restore)
+        #expect(SnapLogic.tileAction(modifiers: 13, key: 123, glyph: nil, char: nil) == nil)
+        #expect(SnapLogic.tileAction(modifiers: 0, key: 123, glyph: nil, char: nil) == nil)
+        #expect(SnapLogic.tileAction(modifiers: nil, key: 123, glyph: nil, char: nil) == nil)
+    }
+
     @Test func aDragThatKeepsTheSizeIsAMove() {
         let start = CGRect(x: 0, y: 25, width: 755, height: 957)
         #expect(SnapLogic.isMove(from: start, to: start.offsetBy(dx: 30, dy: 10)))
