@@ -19,6 +19,8 @@ public struct AppSettings: VersionedSettings {
     public var smoothScroll: Bool
     /// ⌘X then ⌘V moves files in Finder.
     public var finderCut: Bool
+    /// A mouse's side buttons go back and forward, as ⌘[ and ⌘].
+    public var sideButtons: Bool
     /// A shortcut with ← or → snaps the front window to that half of its screen.
     public var snapHalves: Bool
     /// After a snap, the other half offers the other windows to fill it.
@@ -43,6 +45,7 @@ public struct AppSettings: VersionedSettings {
         windowSwitcher: Bool = false,
         smoothScroll: Bool = false,
         finderCut: Bool = false,
+        sideButtons: Bool = false,
         snapHalves: Bool = false,
         snapAssist: Bool = true,
         snapKeys: SnapKeys = .commandOption,
@@ -60,6 +63,7 @@ public struct AppSettings: VersionedSettings {
         self.windowSwitcher = windowSwitcher
         self.smoothScroll = smoothScroll
         self.finderCut = finderCut
+        self.sideButtons = sideButtons
         self.snapHalves = snapHalves
         self.snapAssist = snapAssist
         self.snapKeys = snapKeys
@@ -70,7 +74,7 @@ public struct AppSettings: VersionedSettings {
 
     private enum CodingKeys: String, CodingKey {
         case shortcut, launchAtLogin, frost, previewSeconds, showMenuBarIcon
-        case middleClick, spaceScroll, windowSwitcher, smoothScroll, finderCut, snapHalves, snapAssist, snapKeys, mice, clipboard
+        case middleClick, spaceScroll, windowSwitcher, smoothScroll, finderCut, sideButtons, snapHalves, snapAssist, snapKeys, mice, clipboard
         /// Saved under a new name: the first build's `scrollSpeed` was on a
         /// coarser scale (20 px a step, now 12), so it starts again at 5.
         case scrollSpeed = "wheelSpeed"
@@ -91,6 +95,7 @@ public struct AppSettings: VersionedSettings {
             windowSwitcher: try c.decodeIfPresent(Bool.self, forKey: .windowSwitcher) ?? false,
             smoothScroll: try c.decodeIfPresent(Bool.self, forKey: .smoothScroll) ?? false,
             finderCut: try c.decodeIfPresent(Bool.self, forKey: .finderCut) ?? false,
+            sideButtons: try c.decodeIfPresent(Bool.self, forKey: .sideButtons) ?? false,
             snapHalves: try c.decodeIfPresent(Bool.self, forKey: .snapHalves) ?? false,
             snapAssist: try c.decodeIfPresent(Bool.self, forKey: .snapAssist) ?? true,
             snapKeys: (try? c.decodeIfPresent(SnapKeys.self, forKey: .snapKeys)) ?? .commandOption,
@@ -102,7 +107,7 @@ public struct AppSettings: VersionedSettings {
 
     /// Any extra on, which all need Accessibility.
     public var anyExtra: Bool {
-        middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || snapHalves || mice.contains(where: \.reverses)
+        middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || sideButtons || snapHalves || mice.contains(where: \.reverses)
     }
 
     /// Adds the connected mice not seen before, scrolling as macOS has it.

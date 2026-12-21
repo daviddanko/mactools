@@ -223,6 +223,10 @@ public final class SettingsModel {
         update { $0.finderCut = on }
     }
 
+    public func setSideButtons(_ on: Bool) {
+        update { $0.sideButtons = on }
+    }
+
     public func setClipboardEnabled(_ on: Bool) {
         update { $0.clipboard.enabled = on }
     }

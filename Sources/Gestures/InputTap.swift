@@ -11,6 +11,7 @@ import os
 ///  - ⌘Tab opens the window switcher in place of the app switcher; moving
 ///    the mouse over one of its icons selects it;
 ///  - ⌘X then ⌘V moves files in Finder;
+///  - a mouse's side buttons (4 and 5) go back and forward as ⌘[ and ⌘];
 ///  - ⌥⌘← and ⌥⌘→ snap the front window to a half (`WindowSnapper`), and
 ///    dragging a snapped window away gives it its old size back;
 ///  - a mouse wheel scrolls smoothly, and the other way round for mice set to
@@ -25,6 +26,7 @@ public final class InputTap {
         public var windowSwitcher = false
         public var smoothScroll = false
         public var finderCut = false
+        public var sideButtons = false
         public var snapHalves = false
         public var snapAssist = true
         public var snapKeys: SnapKeys = .commandOption
@@ -32,19 +34,20 @@ public final class InputTap {
         public var reverseWheel = false
         /// How far one notch glides, 1–10.
         public var scrollSpeed = 5
-        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, finderCut: Bool = false, snapHalves: Bool = false, snapAssist: Bool = true, snapKeys: SnapKeys = .commandOption, reverseWheel: Bool = false, scrollSpeed: Int = 5) {
+        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, finderCut: Bool = false, sideButtons: Bool = false, snapHalves: Bool = false, snapAssist: Bool = true, snapKeys: SnapKeys = .commandOption, reverseWheel: Bool = false, scrollSpeed: Int = 5) {
             self.middleClick = middleClick
             self.spaceScroll = spaceScroll
             self.windowSwitcher = windowSwitcher
             self.smoothScroll = smoothScroll
             self.finderCut = finderCut
+            self.sideButtons = sideButtons
             self.snapHalves = snapHalves
             self.snapAssist = snapAssist
             self.snapKeys = snapKeys
             self.reverseWheel = reverseWheel
             self.scrollSpeed = scrollSpeed
         }
-        public var any: Bool { middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || snapHalves || reverseWheel }
+        public var any: Bool { middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || sideButtons || snapHalves || reverseWheel }
     }
 
     public private(set) var features = Features()
@@ -103,7 +106,7 @@ public final class InputTap {
         if port != nil { return true }
         // Before 27.3 AXIsProcessTrusted answers; from 27.3 only creating the tap does.
         if !AccessibilityAccess.usesProtectionOverride, !AccessibilityAccess.granted { return false }
-        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .leftMouseDragged, .mouseMoved, .scrollWheel, .keyDown, .flagsChanged]
+        let types: [CGEventType] = [.leftMouseDown, .leftMouseUp, .leftMouseDragged, .otherMouseDown, .otherMouseUp, .mouseMoved, .scrollWheel, .keyDown, .flagsChanged]
         let mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
         let refcon = Unmanaged.passUnretained(self).toOpaque()
         guard let port = CGEvent.tapCreate(
@@ -177,6 +180,8 @@ public final class InputTap {
             if features.snapHalves { snapper.mouse(type, at: event.location) }
             if features.windowSwitcher && switcher.handleMouse(type, at: event.location) { return false }
             return handleClick(type, event)
+        case .otherMouseDown, .otherMouseUp:
+            return handleSideButton(type, event)
         case .leftMouseDragged:
             if features.snapHalves { snapper.mouse(type, at: event.location) }
             return true
@@ -247,6 +252,22 @@ public final class InputTap {
             event.setDoubleValueField(fixed, value: -f)
             event.setIntegerValueField(points, value: -p)
         }
+    }
+
+    /// Button 4 (number 3) goes back, button 5 (number 4) forward: ⌘[ and ⌘]
+    /// on the press, which browsers, Finder and most apps take as Back and
+    /// Forward. Both the press and the release are swallowed, so nothing else
+    /// (macOS, a mouse's own app) gets to turn them into a Space switch.
+    private func handleSideButton(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        guard features.sideButtons else { return true }
+        let key: CGKeyCode
+        switch event.getIntegerValueField(.mouseEventButtonNumber) {
+        case 3: key = KeyCode.leftBracket
+        case 4: key = KeyCode.rightBracket
+        default: return true
+        }
+        if type == .otherMouseDown { Synth.keyStroke(key, flags: .maskCommand) }
+        return false
     }
 
     /// Three-finger click to middle click.

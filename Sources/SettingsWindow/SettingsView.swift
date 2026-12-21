@@ -132,7 +132,7 @@ struct SettingsView: View {
         case .capture: return false
         case .clipboard: return model.clipboardNeedsAccess
         case .switcher: return model.extrasNeedAccess && (s.windowSwitcher || s.snapHalves)
-        case .mouse: return model.extrasNeedAccess && (s.middleClick || s.spaceScroll || s.smoothScroll || s.mice.contains(where: \.reverses))
+        case .mouse: return model.extrasNeedAccess && (s.middleClick || s.spaceScroll || s.smoothScroll || s.sideButtons || s.mice.contains(where: \.reverses))
         }
     }
 
@@ -417,6 +417,10 @@ struct SettingsView: View {
                     MouseRow(model: model, mouse: mouse, connected: model.connectedMice.contains(mouse.id))
                 }
             }
+        }
+
+        SettingsSection(title: "Buttons") {
+            ExtraToggle(title: "Side buttons go back and forward", help: "The two thumb buttons, in browsers, Finder and other apps.", isOn: model.settings.sideButtons) { model.setSideButtons($0) }
         }
 
         SettingsSection(title: "Trackpad") {

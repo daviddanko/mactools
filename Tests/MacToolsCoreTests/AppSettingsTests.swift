@@ -134,6 +134,15 @@ import Testing
         #expect(back.finderCut)
     }
 
+    @Test func sideButtonsAreOffByDefaultAndCountAsAnExtra() throws {
+        #expect(!AppSettings.defaults.sideButtons)
+        var s = AppSettings.defaults
+        s.sideButtons = true
+        #expect(s.anyExtra)
+        let back = try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(s))
+        #expect(back.sideButtons)
+    }
+
     @Test func snappingIsOffByDefaultWithSuggestionsAndOptionCommand() throws {
         let d = AppSettings.defaults
         #expect(!d.snapHalves && d.snapAssist && d.snapKeys == .commandOption)

@@ -320,6 +320,7 @@ extension AppDelegate: SettingsHost {
             windowSwitcher: s.windowSwitcher,
             smoothScroll: s.smoothScroll,
             finderCut: s.finderCut,
+            sideButtons: s.sideButtons,
             snapHalves: s.snapHalves,
             snapAssist: s.snapAssist,
             snapKeys: s.snapKeys,
