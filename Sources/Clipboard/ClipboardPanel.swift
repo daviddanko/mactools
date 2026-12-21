@@ -8,7 +8,7 @@ import AppKit
 final class ClipboardPanel: NSPanel {
     enum Key: Equatable {
         case up, down, paste(alternate: Bool), backspace, deleteWord
-        case escape, close, space, text(String)
+        case escape, close, space, deleteHovered, text(String)
     }
 
     var onKey: (@MainActor (Key) -> Void)?
@@ -45,6 +45,7 @@ final class ClipboardPanel: NSPanel {
         default: break
         }
         if mods.contains(.command) {
+            if keyCode == 49 { return .deleteHovered }
             guard let c = characters?.lowercased() else { return nil }
             if c == "w" || c == "," { return .close }
             return nil

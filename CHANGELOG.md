@@ -35,8 +35,8 @@ Window snapping, as on Windows.
   middle of the lines, as when selecting text: the area reaches half a line
   above and below, so the first and last lines come in whole.
 - **Clipboard history:** ⌘⌫ (or ⌥⌫) deletes a word of the search; items
-  are deleted only from the right-click menu, where Delete is red. The
-  ⌘1–⌘9 shortcuts are gone.
+  are deleted from the right-click menu, where Delete is red, or with
+  ⌘Space on the row under the mouse. The ⌘1–⌘9 shortcuts are gone.
 
 ## 1.2
 

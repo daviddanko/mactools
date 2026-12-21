@@ -226,6 +226,7 @@ public final class ClipboardController {
         case .close: close()
         case .space:
             if model.query.isEmpty { model.togglePreview() } else { model.type(" ") }
+        case .deleteHovered: deleteHovered()
         case .text(let text): model.type(text)
         }
     }
@@ -282,6 +283,15 @@ public final class ClipboardController {
         case .delete:
             delete(item)
         }
+    }
+
+    /// ⌘Space: deletes the row under the mouse. The row that slides up into
+    /// its place is under the mouse now, so it's lit and next in line.
+    private func deleteHovered() {
+        guard let id = model.hoveredID, let index = model.results.firstIndex(where: { $0.id == id }) else { return }
+        delete(model.results[index])
+        let rows = model.results
+        model.hover(rows.isEmpty ? nil : rows[min(index, rows.count - 1)].id)
     }
 
     private func delete(_ item: ClipItem) {

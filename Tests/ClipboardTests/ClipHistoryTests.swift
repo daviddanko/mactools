@@ -248,6 +248,8 @@ func text(_ s: String, at seconds: TimeInterval = 0, app: String? = nil) -> Clip
         #expect(ClipboardPanel.key(keyCode: 51, flags: .command, characters: nil) == .deleteWord)
         #expect(ClipboardPanel.key(keyCode: 51, flags: .option, characters: nil) == .deleteWord)
         #expect(ClipboardPanel.key(keyCode: 51, flags: [], characters: nil) == .backspace)
+        #expect(ClipboardPanel.key(keyCode: 49, flags: .command, characters: " ") == .deleteHovered)
+        #expect(ClipboardPanel.key(keyCode: 49, flags: [], characters: " ") == .space)
         #expect(ClipboardPanel.key(keyCode: 18, flags: .command, characters: "1") == nil)
         #expect(ClipboardPanel.key(keyCode: 13, flags: .command, characters: "w") == .close)
         #expect(ClipboardPanel.key(keyCode: 0, flags: [], characters: "a") == .text("a"))
