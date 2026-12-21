@@ -7,8 +7,8 @@ enum ClipAction: Equatable {
     case paste, pastePlain, copy, copyImageText, pin(Bool), openLink, reveal, delete
 }
 
-/// The history panel: a search field, the list with the keys under it, and
-/// the opened item on the right. Typing goes to the search from the panel itself (see
+/// The history panel: a search field, the list, and the opened item on
+/// the right. Typing goes to the search from the panel itself (see
 /// `ClipboardPanel`), so there is no text field to focus. It follows Light or
 /// Dark Mode, as Settings does.
 struct ClipboardView: View {
@@ -19,7 +19,7 @@ struct ClipboardView: View {
 
     static let listWidth: CGFloat = 440
     static let previewWidth: CGFloat = 460
-    static let height: CGFloat = 560
+    static let height: CGFloat = 540
 
     /// As Settings: light or dark grey over the glass, so it reads on any
     /// wallpaper; solid with Reduce Transparency on.
@@ -65,15 +65,15 @@ struct ClipboardView: View {
             } else {
                 rows
             }
-            footer
         }
     }
 
-    /// The search in a rounded field across the panel (the glass, the
-    /// words, a caret, a button to clear them), and the close button on the
-    /// right, so the left isn't crowded.
+    /// The close button at the left, where macOS puts it, then the search
+    /// in a rounded field across the rest: the glass, the words, a caret, a
+    /// button to clear them, and a warning when MacTools may only copy.
     private var searchLine: some View {
         HStack(spacing: 6) {
+            CloseDot(action: onClose)
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 13, weight: .medium))
@@ -100,36 +100,22 @@ struct ClipboardView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                if !model.pasteAllowed {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.orange)
+                        .help("Copies only: allow MacTools in Settings → Clipboard to paste straight into apps.")
+                }
             }
             .font(.system(size: 14))
             .padding(.horizontal, 11)
             .frame(height: 34)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.07)))
-            CloseDot(action: onClose)
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 7)
+        .padding(.leading, 7)
+        .padding(.trailing, 12)
         .padding(.top, 12)
         .padding(.bottom, 6)
-        .background(DragArea())
-    }
-
-    /// The keys, quietly, in one faint line; and a warning when MacTools
-    /// may only copy.
-    private var footer: some View {
-        HStack(spacing: 0) {
-            Text("↩ paste   ⇧↩ \(model.preferPlainText ? "formatted" : "plain")   ⌘⌫ delete")
-                .foregroundStyle(Color.primary.opacity(0.3))
-            Spacer(minLength: 0)
-            if !model.pasteAllowed {
-                Label("Copies only", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Color.orange.opacity(0.85))
-                    .help("Allow MacTools in Settings → Clipboard to paste straight into apps.")
-            }
-        }
-        .font(.system(size: 10.5))
-        .padding(.horizontal, 16)
-        .frame(height: 26)
         .background(DragArea())
     }
 
@@ -472,7 +458,7 @@ struct ItemPane: View {
     }
 }
 
-/// A quiet grey close button, at the right of the search.
+/// A quiet grey close button, at the top left where macOS puts it.
 private struct CloseDot: View {
     let action: @MainActor () -> Void
 
