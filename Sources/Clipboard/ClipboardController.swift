@@ -285,7 +285,7 @@ public final class ClipboardController {
         }
     }
 
-    /// ⌘Space: deletes the row under the mouse. The row that slides up into
+    /// ⌘⌫: deletes the row under the mouse. The row that slides up into
     /// its place is under the mouse now, so it's lit and next in line.
     private func deleteHovered() {
         guard let id = model.hoveredID, let index = model.results.firstIndex(where: { $0.id == id }) else { return }

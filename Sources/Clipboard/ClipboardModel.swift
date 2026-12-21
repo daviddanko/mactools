@@ -57,7 +57,7 @@ final class ClipboardModel {
         refilter(keepSelection: false)
     }
 
-    /// ⌘⌫ or ⌥⌫: the last word of the search, and the spaces after it.
+    /// ⌥⌫: the last word of the search, and the spaces after it.
     func deleteWord() {
         guard !query.isEmpty else { return }
         while query.last?.isWhitespace == true { query.removeLast() }

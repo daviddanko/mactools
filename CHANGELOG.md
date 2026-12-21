@@ -34,9 +34,9 @@ Window snapping, as on Windows.
   copy is sharp, and the pointer becomes an I-beam. Drag it through the
   middle of the lines, as when selecting text: the area reaches half a line
   above and below, so the first and last lines come in whole.
-- **Clipboard history:** ⌘⌫ (or ⌥⌫) deletes a word of the search; items
-  are deleted from the right-click menu, where Delete is red, or with
-  ⌘Space on the row under the mouse. The ⌘1–⌘9 shortcuts are gone.
+- **Clipboard history:** ⌘⌫ deletes the item under the mouse (or use
+  the right-click menu, where Delete is red); ⌥⌫ deletes a word of the
+  search. The ⌘1–⌘9 shortcuts are gone.
 
 ## 1.2
 

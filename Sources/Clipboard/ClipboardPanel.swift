@@ -41,11 +41,10 @@ final class ClipboardPanel: NSPanel {
         case 125: return .down
         case 36, 76: return .paste(alternate: mods.contains(.shift))
         case 53: return .escape
-        case 51: return mods.contains(.command) || mods.contains(.option) ? .deleteWord : .backspace
+        case 51: return mods.contains(.command) ? .deleteHovered : mods.contains(.option) ? .deleteWord : .backspace
         default: break
         }
         if mods.contains(.command) {
-            if keyCode == 49 { return .deleteHovered }
             guard let c = characters?.lowercased() else { return nil }
             if c == "w" || c == "," { return .close }
             return nil

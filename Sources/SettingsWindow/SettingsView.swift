@@ -291,7 +291,7 @@ struct SettingsView: View {
         }
 
         if clip.enabled {
-            SettingsSection(title: "Pasting", footer: "Type to search; ⌘⌫ deletes a word. ↩ pastes, ⇧↩ pastes the other way, and a double-click pastes as plain text. Click an item to see all of it; right-click to pin or delete it.") {
+            SettingsSection(title: "Pasting", footer: "Type to search; ⌥⌫ deletes a word, ⌘⌫ deletes the item under the mouse. ↩ pastes, ⇧↩ pastes the other way, and a double-click pastes as plain text. Click an item to see all of it; right-click to pin or delete it.") {
                 ExtraToggle(title: "Update history after action", help: "Move an item to the top of the history after a copy or paste action.", isOn: clip.moveToTop) { model.setMoveToTop($0) }
                 SettingsDivider()
                 ExtraToggle(title: "Prefer pasting as plain text", help: "Use the default paste shortcut for plain-text paste actions.", isOn: clip.preferPlainText) { model.setPreferPlainText($0) }

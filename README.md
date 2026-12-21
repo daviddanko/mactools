@@ -19,7 +19,7 @@ doesn't do on its own. Needs macOS 26 or later.
 
 - Text, images and files, searchable, including text inside images.
 - Click an item to see all of it; right-click to paste as plain text, pin,
-  open a link or delete (or ⌘Space on the item under the mouse); drag it
+  open a link or delete (or ⌘⌫ on the item under the mouse); drag it
   into any app.
 - Kept on this Mac for 3 months by default (1–12). Password-manager copies
   are skipped.
