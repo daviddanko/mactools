@@ -15,7 +15,6 @@ final class SnapAssist {
     static let maxWindows = 12
     static let gap: CGFloat = 10
     static let padding: CGFloat = 16
-    static let header: CGFloat = 30
     /// Room under a card's picture for its name, and around it.
     static let label: CGFloat = 26
     static let cardInset: CGFloat = 6
@@ -71,7 +70,7 @@ final class SnapAssist {
     /// Columns and card size, and the panel's size around them.
     private func layOut(in room: CGSize) -> CGSize {
         let count = max(model.windows.count, 1)
-        let inner = CGSize(width: room.width - Self.padding * 2, height: room.height - Self.padding * 2 - Self.header)
+        let inner = CGSize(width: room.width - Self.padding * 2, height: room.height - Self.padding * 2)
         let extra = CGSize(width: 2 * Self.cardInset, height: 2 * Self.cardInset + Self.label)
         let (columns, width) = SnapLogic.assistGrid(count: count, room: inner, gap: Self.gap, extra: extra)
         let card = CGSize(width: width, height: (width / 1.6).rounded(.down))
@@ -80,7 +79,7 @@ final class SnapAssist {
         let rows = (count + columns - 1) / columns
         let across = CGFloat(columns) * (card.width + extra.width) + CGFloat(columns - 1) * Self.gap
         let down = CGFloat(rows) * (card.height + extra.height) + CGFloat(rows - 1) * Self.gap
-        return CGSize(width: max(across + Self.padding * 2, 260), height: down + Self.padding * 2 + Self.header)
+        return CGSize(width: max(across + Self.padding * 2, 260), height: down + Self.padding * 2)
     }
 
     private func handle(_ keyCode: UInt16) -> Bool {
@@ -217,20 +216,10 @@ struct SnapAssistView: View {
     var body: some View {
         let card = model.card
         let columns = Array(repeating: GridItem(.fixed(card.width + 2 * SnapAssist.cardInset), spacing: SnapAssist.gap), count: model.columns)
-        VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: "rectangle.split.2x1")
-                Text("Fill this half")
+        LazyVGrid(columns: columns, spacing: SnapAssist.gap) {
+            ForEach(Array(model.windows.enumerated()), id: \.element.id) { index, window in
+                cardView(window, index: index, size: card)
             }
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Color.primary.opacity(0.5))
-            .frame(height: SnapAssist.header, alignment: .top)
-            LazyVGrid(columns: columns, spacing: SnapAssist.gap) {
-                ForEach(Array(model.windows.enumerated()), id: \.element.id) { index, window in
-                    cardView(window, index: index, size: card)
-                }
-            }
-            Spacer(minLength: 0)
         }
         .padding(SnapAssist.padding)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

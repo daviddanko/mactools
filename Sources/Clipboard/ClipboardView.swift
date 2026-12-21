@@ -69,11 +69,11 @@ struct ClipboardView: View {
         }
     }
 
-    /// The close button where macOS puts it, then the search in a rounded
-    /// field: the glass, the words, a caret, and a button to clear them.
+    /// The search in a rounded field across the panel (the glass, the
+    /// words, a caret, a button to clear them), and the close button on the
+    /// right, so the left isn't crowded.
     private var searchLine: some View {
-        HStack(spacing: 8) {
-            CloseDot(action: onClose)
+        HStack(spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 13, weight: .medium))
@@ -105,34 +105,31 @@ struct ClipboardView: View {
             .padding(.horizontal, 11)
             .frame(height: 34)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.07)))
+            CloseDot(action: onClose)
         }
-        .padding(.leading, 8)
-        .padding(.trailing, 12)
+        .padding(.leading, 12)
+        .padding(.trailing, 7)
         .padding(.top, 12)
         .padding(.bottom, 6)
         .background(DragArea())
     }
 
-    /// The keys, as keycaps, and how many items there are.
+    /// The keys, quietly, in one faint line; and a warning when MacTools
+    /// may only copy.
     private var footer: some View {
-        HStack(spacing: 12) {
-            KeyHint(keys: "↩", label: "Paste")
-            KeyHint(keys: "⇧↩", label: model.preferPlainText ? "Formatted" : "Plain")
-            KeyHint(keys: "⌘⌫", label: "Delete")
+        HStack(spacing: 0) {
+            Text("↩ paste   ⇧↩ \(model.preferPlainText ? "formatted" : "plain")   ⌘⌫ delete")
+                .foregroundStyle(Color.primary.opacity(0.3))
             Spacer(minLength: 0)
             if !model.pasteAllowed {
                 Label("Copies only", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Color.orange.opacity(0.85))
                     .help("Allow MacTools in Settings → Clipboard to paste straight into apps.")
-            } else {
-                Text(model.results.count == 1 ? "1 item" : "\(model.results.count) items")
-                    .foregroundStyle(Color.primary.opacity(0.4))
             }
         }
-        .font(.system(size: 11))
-        .padding(.horizontal, 14)
-        .frame(height: 32)
-        .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.07)).frame(height: 0.5) }
+        .font(.system(size: 10.5))
+        .padding(.horizontal, 16)
+        .frame(height: 26)
         .background(DragArea())
     }
 
@@ -197,25 +194,6 @@ private struct SectionTitle: View {
             .padding(.horizontal, 10)
             .padding(.top, 8)
             .padding(.bottom, 2)
-    }
-}
-
-/// A key in a small keycap, and what it does.
-private struct KeyHint: View {
-    let keys: String
-    let label: String
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Text(keys)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Color.primary.opacity(0.6))
-                .padding(.horizontal, 5)
-                .frame(minWidth: 18, minHeight: 17)
-                .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.primary.opacity(0.08)))
-            Text(label)
-                .foregroundStyle(Color.primary.opacity(0.45))
-        }
     }
 }
 
@@ -494,7 +472,7 @@ struct ItemPane: View {
     }
 }
 
-/// A quiet grey close button, at the top left where macOS puts it.
+/// A quiet grey close button, at the right of the search.
 private struct CloseDot: View {
     let action: @MainActor () -> Void
 

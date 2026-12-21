@@ -34,10 +34,10 @@ Window snapping, as on Windows.
   copy is sharp, and the pointer becomes an I-beam. Drag it through the
   middle of the lines, as when selecting text: the area reaches half a line
   above and below, so the first and last lines come in whole.
-- **A fresher clipboard history:** a rounded search field with a clear
-  button, Pinned and Recent sections, tinted icons, the app and how long
-  ago (5m, 3h, 2d) in each item's top right corner, and the keys along the
-  bottom.
+- **A fresher clipboard history:** a rounded search field across the top
+  with the close button at its right, Pinned and Recent sections, tinted
+  icons, the app and how long ago (5m, 3h, 2d) in each item's top right
+  corner, and the keys in one faint line at the bottom.
 - **Clipboard history:** ⌘⌫ deletes the item under the mouse (or use
   the right-click menu, where Delete is red); ⌥⌫ deletes a word of the
   search. The ⌘1–⌘9 shortcuts are gone.
