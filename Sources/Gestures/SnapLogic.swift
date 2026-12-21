@@ -89,20 +89,38 @@ enum SnapLogic {
         return nil
     }
 
-    /// Columns for `count` cards in a box, so each card is as large as it
-    /// can be with a 16:10 picture.
-    static func columns(count: Int, in size: CGSize) -> Int {
-        guard count > 1 else { return 1 }
-        var best = 1
-        var bestWidth: CGFloat = 0
-        for columns in 1...count {
-            let rows = (count + columns - 1) / columns
-            let width = min(size.width / CGFloat(columns), size.height / CGFloat(rows) * 1.6)
-            if width > bestWidth {
-                bestWidth = width
-                best = columns
+    /// Snap Assist's cards: how many columns and how wide a card's 16:10
+    /// picture is. Cards keep a comfortable size (220 points, 180 for many
+    /// windows), up to four across, and shrink only when that doesn't fit in
+    /// `room`. A cell is the picture plus `extra` around and under it.
+    static func assistGrid(count: Int, room: CGSize, gap: CGFloat, extra: CGSize) -> (columns: Int, width: CGFloat) {
+        let count = max(count, 1)
+        let preferred: CGFloat = count <= 4 ? 220 : 180
+        let wanted = count == 3 ? 3 : min(count, count <= 4 ? 2 : count <= 9 ? 3 : 4)
+        func fit(_ columns: Int) -> CGFloat {
+            let rows = CGFloat((count + columns - 1) / columns)
+            let fromWidth = (room.width - CGFloat(columns - 1) * gap) / CGFloat(columns) - extra.width
+            let fromHeight = ((room.height - (rows - 1) * gap) / rows - extra.height) * 1.6
+            return min(preferred, fromWidth, fromHeight)
+        }
+        var best = (columns: wanted, width: fit(wanted))
+        if best.width < preferred {
+            for columns in (1...count).reversed() where fit(columns) > best.width {
+                best = (columns, fit(columns))
             }
         }
-        return best
+        return (best.columns, max(100, best.width).rounded(.down))
+    }
+
+    /// Smooth to a stop: fast at first, slowing into place.
+    static func easeOut(_ t: Double) -> Double {
+        let t = min(max(t, 0), 1)
+        return 1 - pow(1 - t, 3)
+    }
+
+    /// The frame `t` of the way from `a` to `b`, in whole points.
+    static func between(_ a: CGRect, _ b: CGRect, at t: Double) -> CGRect {
+        func mix(_ x: CGFloat, _ y: CGFloat) -> CGFloat { (x + (y - x) * t).rounded() }
+        return CGRect(x: mix(a.minX, b.minX), y: mix(a.minY, b.minY), width: mix(a.width, b.width), height: mix(a.height, b.height))
     }
 }

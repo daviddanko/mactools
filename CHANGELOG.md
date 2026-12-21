@@ -10,10 +10,10 @@ Window snapping, as on Windows.
 - **⌥⌘← and ⌥⌘→** fill the left or right half of the screen with the
   window in front. The other arrow puts it back as it was; the same arrow
   again moves it to the next screen.
-- **The other half suggests a window:** the other windows on that screen
-  show there as pictures; click one, or pick it with the arrows and ↩, and
-  it fills the half. **Esc** cancels: the snapped window goes back to its
-  old size and place.
+- **The other half suggests a window:** a compact panel in the middle of
+  that half shows the other windows on the screen as pictures; click one,
+  or pick it with the arrows and ↩, and it fills the half. **Esc**
+  cancels: the snapped window glides back to its old size and place.
 - **⌘Tab goes by the windows you used last**, as on macOS and Windows: a
   quick ⌘Tab takes you to the window you were in before, and another brings
   you back, also across screens and Spaces.
@@ -34,6 +34,10 @@ Window snapping, as on Windows.
   copy is sharp, and the pointer becomes an I-beam. Drag it through the
   middle of the lines, as when selecting text: the area reaches half a line
   above and below, so the first and last lines come in whole.
+- **A fresher clipboard history:** a rounded search field with a clear
+  button, Pinned and Recent sections, tinted icons, the app and how long
+  ago (5m, 3h, 2d) in each item's top right corner, and the keys along the
+  bottom.
 - **Clipboard history:** ⌘⌫ deletes the item under the mouse (or use
   the right-click menu, where Delete is red); ⌥⌫ deletes a word of the
   search. The ⌘1–⌘9 shortcuts are gone.

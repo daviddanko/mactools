@@ -7,8 +7,8 @@ enum ClipAction: Equatable {
     case paste, pastePlain, copy, copyImageText, pin(Bool), openLink, reveal, delete
 }
 
-/// The history panel: a search line, the list, and the opened item on the
-/// right. Typing goes to the search from the panel itself (see
+/// The history panel: a search field, the list with the keys under it, and
+/// the opened item on the right. Typing goes to the search from the panel itself (see
 /// `ClipboardPanel`), so there is no text field to focus. It follows Light or
 /// Dark Mode, as Settings does.
 struct ClipboardView: View {
@@ -19,7 +19,7 @@ struct ClipboardView: View {
 
     static let listWidth: CGFloat = 440
     static let previewWidth: CGFloat = 460
-    static let height: CGFloat = 540
+    static let height: CGFloat = 560
 
     /// As Settings: light or dark grey over the glass, so it reads on any
     /// wallpaper; solid with Reduce Transparency on.
@@ -52,81 +52,130 @@ struct ClipboardView: View {
     private var list: some View {
         VStack(spacing: 0) {
             searchLine
-            Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 0.5)
             if model.results.isEmpty {
-                Text(model.history.items.isEmpty ? "Nothing copied yet." : "No matches.")
-                    .foregroundStyle(Color.primary.opacity(0.45))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(DragArea())
+                VStack(spacing: 8) {
+                    Image(systemName: model.history.items.isEmpty ? "doc.on.clipboard" : "magnifyingglass")
+                        .font(.system(size: 26, weight: .light))
+                    Text(model.history.items.isEmpty ? "Nothing copied yet" : "No matches")
+                        .font(.system(size: 13, weight: .medium))
+                }
+                .foregroundStyle(Color.primary.opacity(0.35))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(DragArea())
             } else {
                 rows
             }
+            footer
         }
     }
 
+    /// The close button where macOS puts it, then the search in a rounded
+    /// field: the glass, the words, a caret, and a button to clear them.
     private var searchLine: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             CloseDot(action: onClose)
-                .padding(.trailing, -4)
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(Color.primary.opacity(0.5))
-            if model.query.isEmpty {
-                Text("Type to search")
-                    .foregroundStyle(Color.primary.opacity(0.4))
-            } else {
-                Text(model.query)
-                    .lineLimit(1)
-                    .truncationMode(.head)
-                Rectangle()
-                    .fill(Color.accentColor)
-                    .frame(width: 1.5, height: 17)
-                    .padding(.leading, -8)
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color.primary.opacity(0.45))
+                if model.query.isEmpty {
+                    Text("Search")
+                        .foregroundStyle(Color.primary.opacity(0.35))
+                } else {
+                    HStack(spacing: 1) {
+                        Text(model.query)
+                            .lineLimit(1)
+                            .truncationMode(.head)
+                        Rectangle()
+                            .fill(Color.accentColor)
+                            .frame(width: 1.5, height: 16)
+                    }
+                }
+                Spacer(minLength: 0)
+                if !model.query.isEmpty {
+                    Button { model.clearQuery() } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Color.primary.opacity(0.35))
+                    }
+                    .buttonStyle(.plain)
+                }
             }
+            .font(.system(size: 14))
+            .padding(.horizontal, 11)
+            .frame(height: 34)
+            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.07)))
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 12)
+        .padding(.top, 12)
+        .padding(.bottom, 6)
+        .background(DragArea())
+    }
+
+    /// The keys, as keycaps, and how many items there are.
+    private var footer: some View {
+        HStack(spacing: 12) {
+            KeyHint(keys: "↩", label: "Paste")
+            KeyHint(keys: "⇧↩", label: model.preferPlainText ? "Formatted" : "Plain")
+            KeyHint(keys: "⌘⌫", label: "Delete")
             Spacer(minLength: 0)
             if !model.pasteAllowed {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12))
+                Label("Copies only", systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(Color.orange)
-                    .help("Copies only: allow MacTools in Settings → Clipboard to paste straight into apps.")
+                    .help("Allow MacTools in Settings → Clipboard to paste straight into apps.")
+            } else {
+                Text(model.results.count == 1 ? "1 item" : "\(model.results.count) items")
+                    .foregroundStyle(Color.primary.opacity(0.4))
             }
         }
-        .font(.system(size: 15))
-        .padding(.leading, 10)
-        .padding(.trailing, 16)
-        .frame(height: 50)
+        .font(.system(size: 11))
+        .padding(.horizontal, 14)
+        .frame(height: 32)
+        .overlay(alignment: .top) { Rectangle().fill(Color.primary.opacity(0.07)).frame(height: 0.5) }
         .background(DragArea())
     }
 
     private var rows: some View {
         let model = model
         let words = model.words
+        let results = model.results
+        let sections = results.first?.pinned == true && results.contains { !$0.pinned }
         return ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(spacing: 2) {
-                    ForEach(model.results) { item in
-                        ClipRow(
-                            item: item,
-                            selected: item.id == model.selectedID,
-                            hovered: item.id == model.hoveredID,
-                            words: words,
-                            thumbnails: thumbnails
-                        )
-                        .id(item.id)
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            if NSApp.currentEvent?.clickCount ?? 1 >= 2 {
-                                onAction(item, item.kind == .text ? .pastePlain : .paste)
-                            } else {
-                                model.click(item.id)
+                    ForEach(Array(results.enumerated()), id: \.element.id) { index, item in
+                        VStack(spacing: 2) {
+                            if sections, index == 0 {
+                                SectionTitle(text: "Pinned")
+                            } else if sections, !item.pinned, results[index - 1].pinned {
+                                SectionTitle(text: "Recent")
                             }
+                            ClipRow(
+                                item: item,
+                                selected: item.id == model.selectedID,
+                                hovered: item.id == model.hoveredID,
+                                words: words,
+                                thumbnails: thumbnails
+                            )
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                if NSApp.currentEvent?.clickCount ?? 1 >= 2 {
+                                    onAction(item, item.kind == .text ? .pastePlain : .paste)
+                                } else {
+                                    model.click(item.id)
+                                }
+                            }
+                            .onHover { inside in
+                                if inside { model.hover(item.id) } else if model.hoveredID == item.id { model.hover(nil) }
+                            }
+                            .onDrag { thumbnails.dragProvider(for: item) }
                         }
-                        .onHover { inside in
-                            if inside { model.hover(item.id) } else if model.hoveredID == item.id { model.hover(nil) }
-                        }
-                        .onDrag { thumbnails.dragProvider(for: item) }
+                        .id(item.id)
                     }
                 }
-                .padding(6)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
             }
             .scrollBounceBehavior(.basedOnSize)
             .onChange(of: model.selectedID) { _, id in
@@ -136,6 +185,42 @@ struct ClipboardView: View {
     }
 }
 
+/// "Pinned" or "Recent", above its rows, when there are both.
+private struct SectionTitle: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Color.primary.opacity(0.4))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.bottom, 2)
+    }
+}
+
+/// A key in a small keycap, and what it does.
+private struct KeyHint: View {
+    let keys: String
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(keys)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Color.primary.opacity(0.6))
+                .padding(.horizontal, 5)
+                .frame(minWidth: 18, minHeight: 17)
+                .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.primary.opacity(0.08)))
+            Text(label)
+                .foregroundStyle(Color.primary.opacity(0.45))
+        }
+    }
+}
+
+/// An item in the list: what it is, its text (or name), and in the top
+/// right corner the app it came from and how long ago.
 struct ClipRow: View {
     let item: ClipItem
     let selected: Bool
@@ -144,34 +229,53 @@ struct ClipRow: View {
     let thumbnails: Thumbnails
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(alignment: .center, spacing: 11) {
             icon
                 .frame(width: 34, height: 34)
-            VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(Highlight.text(item.kind == .text ? Self.excerpt(item.text, near: words) : item.title, words: words))
                     .lineLimit(item.kind == .text ? 2 : 1)
                     .truncationMode(.tail)
-                Text(subtitle)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color.primary.opacity(0.45))
-                    .lineLimit(1)
-            }
-            Spacer(minLength: 0)
-            if item.pinned {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 10))
-                    .foregroundStyle(Color.primary.opacity(0.45))
-                    .rotationEffect(.degrees(45))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 4) {
+                    if item.pinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 8))
+                            .rotationEffect(.degrees(45))
+                    }
+                    Text(meta)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .font(.system(size: 11).monospacedDigit())
+                .foregroundStyle(Color.primary.opacity(selected ? 0.55 : 0.4))
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.primary.opacity(selected ? 0.13 : hovered ? 0.06 : 0)))
+        .padding(.horizontal, 9)
+        .padding(.vertical, 7)
+        .frame(minHeight: 50)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(selected ? Color.accentColor.opacity(0.2) : Color.primary.opacity(hovered ? 0.05 : 0))
+        )
     }
 
-    private var subtitle: String {
-        let when = item.date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
-        return [item.app, when].compactMap { $0 }.joined(separator: " · ")
+    private var meta: String {
+        let app = item.app.map { $0.count > 16 ? String($0.prefix(15)) + "…" : $0 }
+        return [app, Self.ago(item.date)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// How long ago, short: now, 5m, 3h, 2d, then the date.
+    nonisolated static func ago(_ date: Date, now: Date = Date()) -> String {
+        let seconds = max(now.timeIntervalSince(date), 0)
+        switch seconds {
+        case ..<60: return "now"
+        case ..<3600: return "\(Int(seconds / 60))m"
+        case ..<86_400: return "\(Int(seconds / 3600))h"
+        case ..<(7 * 86_400): return "\(Int(seconds / 86_400))d"
+        default: return date.formatted(.dateTime.day().month(.abbreviated))
+        }
     }
 
     @ViewBuilder
@@ -184,9 +288,10 @@ struct ClipRow: View {
                     .interpolation(.high)
                     .scaledToFill()
                     .frame(width: 34, height: 34)
-                    .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.primary.opacity(0.1), lineWidth: 0.5))
             } else {
-                Symbol(name: "photo")
+                Symbol(name: "photo", tint: .purple)
             }
         case .files:
             Image(nsImage: thumbnails.icon(item.paths.first ?? "/"))
@@ -196,9 +301,11 @@ struct ClipRow: View {
             if let color = item.color {
                 Swatch(color: color, size: 22)
                     .frame(width: 34, height: 34)
-                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.07)))
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.07)))
+            } else if item.link != nil {
+                Symbol(name: "link", tint: .blue)
             } else {
-                Symbol(name: item.link != nil ? "link" : "text.alignleft")
+                Symbol(name: "text.alignleft", tint: nil)
             }
         }
     }
@@ -244,15 +351,18 @@ enum Highlight {
     }
 }
 
+/// A symbol on a softly tinted tile.
 private struct Symbol: View {
     let name: String
+    /// Grey when nil.
+    let tint: Color?
 
     var body: some View {
         Image(systemName: name)
-            .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(Color.primary.opacity(0.6))
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(tint ?? Color.primary.opacity(0.55))
             .frame(width: 34, height: 34)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.primary.opacity(0.07)))
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(tint?.opacity(0.15) ?? Color.primary.opacity(0.07)))
     }
 }
 

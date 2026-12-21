@@ -58,10 +58,27 @@ import Testing
         #expect(back.minX <= cursor.x && cursor.x <= back.maxX)
     }
 
-    @Test func columnsKeepCardsLarge() {
-        #expect(SnapLogic.columns(count: 1, in: CGSize(width: 700, height: 900)) == 1)
-        #expect(SnapLogic.columns(count: 2, in: CGSize(width: 700, height: 900)) == 1)
-        #expect(SnapLogic.columns(count: 6, in: CGSize(width: 700, height: 900)) == 2)
-        #expect(SnapLogic.columns(count: 3, in: CGSize(width: 1400, height: 400)) == 3)
+    @Test func assistGridKeepsCardsComfortable() {
+        let extra = CGSize(width: 12, height: 36)
+        let big = CGSize(width: 900, height: 1000)
+        #expect(SnapLogic.assistGrid(count: 1, room: big, gap: 12, extra: extra) == (1, 220))
+        #expect(SnapLogic.assistGrid(count: 3, room: big, gap: 12, extra: extra) == (3, 220))
+        #expect(SnapLogic.assistGrid(count: 4, room: big, gap: 12, extra: extra) == (2, 220))
+        #expect(SnapLogic.assistGrid(count: 6, room: big, gap: 12, extra: extra).columns == 3)
+        let narrow = SnapLogic.assistGrid(count: 3, room: CGSize(width: 500, height: 1000), gap: 12, extra: extra)
+        #expect(narrow.columns == 2 && narrow.width == 220)
+        let tiny = SnapLogic.assistGrid(count: 12, room: CGSize(width: 500, height: 400), gap: 12, extra: extra)
+        #expect(tiny.width < 180 && tiny.width >= 100)
+    }
+
+    @Test func glideEasesOutAndLands() {
+        #expect(SnapLogic.easeOut(0) == 0)
+        #expect(SnapLogic.easeOut(1) == 1)
+        #expect(SnapLogic.easeOut(0.5) > 0.5)
+        let a = CGRect(x: 0, y: 0, width: 100, height: 100)
+        let b = CGRect(x: 100, y: 50, width: 300, height: 200)
+        #expect(SnapLogic.between(a, b, at: 0) == a)
+        #expect(SnapLogic.between(a, b, at: 1) == b)
+        #expect(SnapLogic.between(a, b, at: 0.5) == CGRect(x: 50, y: 25, width: 200, height: 150))
     }
 }

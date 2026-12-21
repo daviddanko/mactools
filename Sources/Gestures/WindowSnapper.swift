@@ -193,7 +193,7 @@ final class WindowSnapper {
             return (now, true)
         }
         guard let window = AXWindows.window(pid, id: id) else { return (fallback, false) }
-        AXWindows.setFrame(window, fallback, pid: pid)
+        await AXWindows.animate(window, from: start, to: fallback, pid: pid)
         return (AXWindows.frame(of: window) ?? fallback, false)
     }
 
@@ -207,7 +207,7 @@ final class WindowSnapper {
             if AXTile.press(.restore, pid: pid), await settled(id, pid: pid, from: start) != nil { return }
         }
         guard let window = AXWindows.window(pid, id: id) else { return }
-        AXWindows.setFrame(window, memory.original, pid: pid)
+        await AXWindows.animate(window, from: start, to: memory.original, pid: pid)
     }
 
     /// Makes the window its app's key window, with the app in front: after
@@ -255,8 +255,9 @@ final class WindowSnapper {
         }, onCancel: onCancel)
     }
 
-    /// Esc in Snap Assist: the window goes back to its size before the snap,
-    /// unless it has been moved since.
+    /// Esc in Snap Assist: the window glides back to where it was before the
+    /// snap, unless it has been moved since. MacTools moves it itself rather
+    /// than through Return to Previous Size, which put it back in one jump.
     private func undo(_ id: CGWindowID, pid: pid_t) async {
         for _ in 0..<20 where settling.contains(id) {
             try? await Task.sleep(for: .milliseconds(50))
@@ -265,7 +266,9 @@ final class WindowSnapper {
               let window = AXWindows.window(pid, id: id),
               let now = AXWindows.frame(of: window), SnapLogic.close(now, memory.snapped) else { return }
         remembered[id] = nil
-        await restore(id, pid: pid, memory: memory, from: now, panelWasOpen: true)
+        settling.insert(id)
+        await AXWindows.animate(window, from: now, to: memory.original, pid: pid)
+        settling.remove(id)
         log.info("Snap of window \(id) cancelled")
     }
 
@@ -512,6 +515,34 @@ enum AXWindows {
         AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, sizeValue)
         AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, originValue)
         AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, sizeValue)
+    }
+
+    /// Glides a window from one frame to another over a quarter second,
+    /// easing out, a step every frame or so; it lands exactly on `to`.
+    @MainActor
+    static func animate(_ window: AXUIElement, from: CGRect, to: CGRect, pid: pid_t, duration: Double = 0.25) async {
+        let app = AXUIElementCreateApplication(pid)
+        var enhanced: CFTypeRef?
+        let wasEnhanced = AXUIElementCopyAttributeValue(app, "AXEnhancedUserInterface" as CFString, &enhanced) == .success && (enhanced as? Bool) == true
+        if wasEnhanced { AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanFalse) }
+        AXUIElementSetMessagingTimeout(window, 0.5)
+        let clock = ContinuousClock()
+        let start = clock.now
+        while true {
+            let elapsed = start.duration(to: clock.now)
+            let t = min(Double(elapsed.components.seconds) + Double(elapsed.components.attoseconds) / 1e18, duration) / duration
+            guard t < 1 else { break }
+            let rect = SnapLogic.between(from, to, at: SnapLogic.easeOut(t))
+            var origin = rect.origin
+            var size = rect.size
+            if let originValue = AXValueCreate(.cgPoint, &origin), let sizeValue = AXValueCreate(.cgSize, &size) {
+                AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, originValue)
+                AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, sizeValue)
+            }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        if wasEnhanced { AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue) }
+        setFrame(window, to, pid: pid)
     }
 
     private static func element(_ parent: AXUIElement, _ attribute: String) -> AXUIElement? {

@@ -3,8 +3,9 @@ import MacToolsCore
 import ScreenCaptureKit
 import SwiftUI
 
-/// After a snap, the other half of the screen shows the other windows on it,
-/// as pictures, as Windows' Snap Assist does: click one (or pick it with the
+/// After a snap, a compact panel in the middle of the other half shows the
+/// other windows on the screen, as pictures, as Windows' Snap Assist does:
+/// it is only as big as its cards, not the whole half. Click one (or pick it with the
 /// arrows and Return) and it fills that half. Esc cancels the snap: the
 /// panel closes and the snapped window goes back where it was. A click
 /// anywhere else or another snap only closes it. The panel takes the keys without making MacTools
@@ -12,12 +13,14 @@ import SwiftUI
 @MainActor
 final class SnapAssist {
     static let maxWindows = 12
-    static let gap: CGFloat = 14
-    static let padding: CGFloat = 22
-    static let header: CGFloat = 34
+    static let gap: CGFloat = 10
+    static let padding: CGFloat = 16
+    static let header: CGFloat = 30
     /// Room under a card's picture for its name, and around it.
-    static let label: CGFloat = 24
+    static let label: CGFloat = 26
     static let cardInset: CGFloat = 6
+    /// Kept clear between the panel and the half's edges.
+    static let margin: CGFloat = 40
 
     private let model = SnapAssistModel()
     private var panel: SnapAssistPanel?
@@ -26,17 +29,23 @@ final class SnapAssist {
     private var thumbnails: Task<Void, Never>?
 
     func offer(_ windows: [SwitcherWindow], in rect: CGRect, onPick: @escaping (SwitcherWindow) -> Void, onCancel: @escaping () -> Void) {
-        let frame = rect.insetBy(dx: 10, dy: 10)
         self.onPick = onPick
         self.onCancel = onCancel
         model.windows = windows
         model.thumbnails = [:]
         model.selected = 0
-        layOut(in: frame.size)
+        let size = layOut(in: rect.insetBy(dx: Self.margin, dy: Self.margin).size)
+        let frame = CGRect(x: (rect.midX - size.width / 2).rounded(), y: (rect.midY - size.height / 2).rounded(), width: size.width, height: size.height)
         let panel = panel ?? makePanel()
         self.panel = panel
         panel.setFrame(frame, display: true)
+        panel.alphaValue = 0
         panel.makeKeyAndOrderFront(nil)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.18
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().alphaValue = 1
+        }
         loadThumbnails(for: windows, width: model.card.width)
     }
 
@@ -59,18 +68,19 @@ final class SnapAssist {
         onPick?(window)
     }
 
-    /// Columns and card size, so the cards are as large as fit.
-    private func layOut(in size: CGSize) {
-        let box = CGSize(width: size.width - Self.padding * 2, height: size.height - Self.padding * 2 - Self.header)
+    /// Columns and card size, and the panel's size around them.
+    private func layOut(in room: CGSize) -> CGSize {
         let count = max(model.windows.count, 1)
-        let columns = SnapLogic.columns(count: count, in: box)
-        let rows = (count + columns - 1) / columns
-        let cell = 2 * Self.cardInset
-        let fromWidth = (box.width - CGFloat(columns - 1) * Self.gap) / CGFloat(columns) - cell
-        let fromHeight = ((box.height - CGFloat(rows - 1) * Self.gap) / CGFloat(rows) - cell - Self.label) * 1.6
-        let width = max(80, min(fromWidth, fromHeight, 380))
+        let inner = CGSize(width: room.width - Self.padding * 2, height: room.height - Self.padding * 2 - Self.header)
+        let extra = CGSize(width: 2 * Self.cardInset, height: 2 * Self.cardInset + Self.label)
+        let (columns, width) = SnapLogic.assistGrid(count: count, room: inner, gap: Self.gap, extra: extra)
+        let card = CGSize(width: width, height: (width / 1.6).rounded(.down))
         model.columns = columns
-        model.card = CGSize(width: width.rounded(.down), height: (width / 1.6).rounded(.down))
+        model.card = card
+        let rows = (count + columns - 1) / columns
+        let across = CGFloat(columns) * (card.width + extra.width) + CGFloat(columns - 1) * Self.gap
+        let down = CGFloat(rows) * (card.height + extra.height) + CGFloat(rows - 1) * Self.gap
+        return CGSize(width: max(across + Self.padding * 2, 260), height: down + Self.padding * 2 + Self.header)
     }
 
     private func handle(_ keyCode: UInt16) -> Bool {
@@ -98,14 +108,14 @@ final class SnapAssist {
         let host = NSHostingView(rootView: view)
         let bounds = CGRect(origin: .zero, size: CGSize(width: 600, height: 400))
         let glass = NSGlassEffectView(frame: bounds)
-        glass.cornerRadius = 22
+        glass.cornerRadius = 24
         glass.autoresizingMask = [.width, .height]
         host.frame = bounds
         host.autoresizingMask = [.width, .height]
         glass.contentView = host
         let shape = NSView(frame: bounds)
         shape.wantsLayer = true
-        shape.layer?.cornerRadius = 22
+        shape.layer?.cornerRadius = 24
         shape.layer?.cornerCurve = .continuous
         shape.layer?.masksToBounds = true
         shape.addSubview(glass)
@@ -208,11 +218,13 @@ struct SnapAssistView: View {
         let card = model.card
         let columns = Array(repeating: GridItem(.fixed(card.width + 2 * SnapAssist.cardInset), spacing: SnapAssist.gap), count: model.columns)
         VStack(spacing: 0) {
-            Text("Choose a window for this half")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.primary.opacity(0.6))
-                .frame(height: SnapAssist.header, alignment: .top)
-            Spacer(minLength: 0)
+            HStack(spacing: 6) {
+                Image(systemName: "rectangle.split.2x1")
+                Text("Fill this half")
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(Color.primary.opacity(0.5))
+            .frame(height: SnapAssist.header, alignment: .top)
             LazyVGrid(columns: columns, spacing: SnapAssist.gap) {
                 ForEach(Array(model.windows.enumerated()), id: \.element.id) { index, window in
                     cardView(window, index: index, size: card)
@@ -261,8 +273,10 @@ struct SnapAssistView: View {
             .frame(maxWidth: size.width, minHeight: SnapAssist.label - 6)
         }
         .padding(SnapAssist.cardInset)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected ? Color.accentColor.opacity(0.18) : Color.clear))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(selected ? Color.accentColor : Color.clear, lineWidth: 2))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(selected ? Color.accentColor.opacity(0.2) : Color.clear))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(selected ? Color.accentColor.opacity(0.9) : Color.clear, lineWidth: 1.5))
+        .scaleEffect(selected ? 1.02 : 1)
+        .animation(.easeOut(duration: 0.12), value: selected)
         .contentShape(Rectangle())
         .onHover { inside in
             if inside { model.selected = index }

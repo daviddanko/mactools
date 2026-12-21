@@ -135,6 +135,14 @@ func text(_ s: String, at seconds: TimeInterval = 0, app: String? = nil) -> Clip
         #expect(ClipRow.excerpt("needle first", near: ["needle"]) == "needle first")
     }
 
+    @Test func agoIsShort() {
+        let now = Date(timeIntervalSince1970: 1_000_000_000)
+        #expect(ClipRow.ago(now.addingTimeInterval(-10), now: now) == "now")
+        #expect(ClipRow.ago(now.addingTimeInterval(-300), now: now) == "5m")
+        #expect(ClipRow.ago(now.addingTimeInterval(-3 * 3600), now: now) == "3h")
+        #expect(ClipRow.ago(now.addingTimeInterval(-2 * 86_400), now: now) == "2d")
+    }
+
     @Test func readsHistoriesSavedBeforePinning() throws {
         let json = #"{"items":[{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","kind":"text","text":"a","digest":"d","date":0}]}"#
         let h = try JSONDecoder().decode(ClipHistory.self, from: Data(json.utf8))
