@@ -11,7 +11,8 @@ import os
 ///  - ⌘Tab opens the window switcher in place of the app switcher; moving
 ///    the mouse over one of its icons selects it;
 ///  - ⌘X then ⌘V moves files in Finder;
-///  - a mouse's side buttons (4 and 5) go back and forward as ⌘[ and ⌘];
+///  - a mouse's side buttons (4 and 5) go back and forward as ⌘[ and ⌘],
+///    also on a mouse that types ⌃← and ⌃→ instead (`MouseKeys`);
 ///  - ⌥⌘← and ⌥⌘→ snap the front window to a half (`WindowSnapper`), and
 ///    dragging a snapped window away gives it its old size back;
 ///  - a mouse wheel scrolls smoothly, and the other way round for mice set to
@@ -57,6 +58,7 @@ public final class InputTap {
     private let smoother = SmoothScroller()
     private let finderCut = FinderCut()
     private let snapper = WindowSnapper()
+    private let mouseKeys = MouseKeys()
     private var port: CFMachPort?
     private var source: CFRunLoopSource?
     private var gate = SpaceScrollGate()
@@ -189,6 +191,7 @@ public final class InputTap {
             if features.windowSwitcher { switcher.handleMove(at: event.location) }
             return true
         case .keyDown, .flagsChanged:
+            if type == .keyDown && features.sideButtons && handleSideKey(event, flags: flags) { return false }
             if type == .keyDown && features.finderCut && finderCut.handle(event, flags: flags) { return false }
             if type == .keyDown && features.snapHalves && snapper.handle(event, flags: flags) { return false }
             if features.windowSwitcher && switcher.handle(type, event, flags: flags) { return false }
@@ -268,6 +271,22 @@ public final class InputTap {
         }
         if type == .otherMouseDown { Synth.keyStroke(key, flags: .maskCommand) }
         return false
+    }
+
+    /// ⌃← and ⌃→ typed by a mouse's side buttons: back and forward too. True
+    /// when the key was one of those, to be swallowed. A held button repeats
+    /// the key, which counts once.
+    private func handleSideKey(_ event: CGEvent, flags: CGEventFlags) -> Bool {
+        guard flags == .maskControl else { return false }
+        let key: CGKeyCode
+        switch CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode)) {
+        case KeyCode.left: key = KeyCode.leftBracket
+        case KeyCode.right: key = KeyCode.rightBracket
+        default: return false
+        }
+        guard mouseKeys.sent(event) else { return false }
+        if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { Synth.keyStroke(key, flags: .maskCommand) }
+        return true
     }
 
     /// Three-finger click to middle click.

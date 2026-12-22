@@ -28,7 +28,8 @@ Window snapping, as on Windows.
   row speed up further, as its fast scroll does.
 - **A mouse's side buttons go back and forward** (Settings → Mouse →
   Buttons), in browsers, Finder and other apps, instead of whatever else
-  had them (switching Spaces, say). Off until you turn it on.
+  had them (switching Spaces, say). Works too with mice whose buttons type
+  ⌃← and ⌃→ (Trust Vyran). Off until you turn it on.
 - **Settings has a Dock icon** while it's open, as Mac Mouse Fix does, and
   ⌘Q there quits MacTools. Closing Settings takes the icon away again.
 - **A new look for the icon:** the same three blades, now flat, on a
