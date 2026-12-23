@@ -44,6 +44,8 @@ Window snapping, as on Windows.
 - **Clipboard history:** ⌘⌫ deletes the item under the mouse (or use
   the right-click menu, where Delete is red); ⌥⌫ deletes a word of the
   search. The ⌘1–⌘9 shortcuts are gone.
+- **Fixed a crash** in the three-finger middle click when its trackpad
+  watching restarts, as it does when the Mac wakes.
 
 ## 1.2
 

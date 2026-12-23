@@ -35,7 +35,11 @@ public final class TouchMonitor: Sendable {
 
     public func start() {
         guard !isRunning, let api = MT.api else { return }
-        guard let list = api.createList()?.takeRetainedValue() else { return }
+        // The list, and with it every device, is never released, on purpose. Were
+        // the framework's own thread to drop the last reference after stop(), it
+        // would stop the device a second time and crash. That costs a little
+        // memory per wake.
+        guard let list = api.createList()?.takeUnretainedValue() else { return }
         var started: [Device] = []
         for i in 0..<CFArrayGetCount(list) {
             guard let raw = CFArrayGetValueAtIndex(list, i) else { continue }
