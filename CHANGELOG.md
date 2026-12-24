@@ -30,6 +30,9 @@ Window snapping, as on Windows.
   Buttons), in browsers, Finder and other apps, instead of whatever else
   had them (switching Spaces, say). Works too with mice whose buttons type
   ⌃← and ⌃→ (Trust Vyran). Off until you turn it on.
+- **⌘C with nothing selected no longer empties the clipboard.** Some apps
+  clear it then; MacTools puts your last copy back. Needs the clipboard
+  history on.
 - **Settings has a Dock icon** while it's open, as Mac Mouse Fix does, and
   ⌘Q there quits MacTools. Closing Settings takes the icon away again.
 - **A new look for the icon:** the same three blades, now flat, on a

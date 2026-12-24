@@ -52,6 +52,33 @@ enum Paster {
         }
     }
 
+    /// Puts a copy back as it was read.
+    static func write(_ copied: Copied, to pasteboard: NSPasteboard) {
+        pasteboard.clearContents()
+        switch copied.kind {
+        case .text:
+            let entry = NSPasteboardItem()
+            entry.setString(copied.text, forType: .string)
+            if let rtf = copied.rtf { entry.setData(rtf, forType: .rtf) }
+            if let html = copied.html { entry.setData(html, forType: .html) }
+            pasteboard.writeObjects([entry])
+        case .image:
+            guard let image = copied.image else { return }
+            let entry = NSPasteboardItem()
+            if image.starts(with: [0x89, 0x50, 0x4E, 0x47]) {
+                entry.setData(image, forType: .png)
+                let provider = TIFFProvider(png: image)
+                TIFFProvider.current = provider
+                _ = entry.setDataProvider(provider, forTypes: [.tiff])
+            } else {
+                entry.setData(image, forType: .tiff)
+            }
+            pasteboard.writeObjects([entry])
+        case .files:
+            pasteboard.writeObjects(copied.text.split(separator: "\n").map { URL(fileURLWithPath: String($0)) as NSURL })
+        }
+    }
+
     /// ⌘V, as if typed, with only ⌘ held whatever keys are still down.
     static func pressPaste() {
         let source = CGEventSource(stateID: .combinedSessionState)

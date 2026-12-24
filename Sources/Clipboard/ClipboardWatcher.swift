@@ -17,13 +17,24 @@ struct Copied: Sendable {
 /// notification for it) and reports each new copy. Copies an app marks as
 /// private or passing (password managers) are skipped, and so are MacTools's
 /// own writes from the history.
+///
+/// Some apps empty the clipboard when ⌘C is pressed with nothing selected.
+/// The last copy is put back then.
 @MainActor
 final class ClipboardWatcher {
     var onCopy: (@MainActor (Copied) -> Void)?
     private let pasteboard = NSPasteboard.general
     private var lastChange: Int
     private var ownChange: Int?
+    /// What's on the clipboard now; nil when it's private, of a kind MacTools
+    /// doesn't keep, or was cleared on purpose.
+    private var current: Copied?
+    /// The clipboard was found empty, and whether a ⌘ key press did it. An app
+    /// may still be about to write its copy, so the next check decides.
+    private var emptied: Emptied?
     private var timer: Timer?
+
+    private enum Emptied { case byKey, byApp }
 
     /// Types from nspasteboard.org that say "don't remember this".
     static let skipped: Set<String> = [
@@ -46,6 +57,8 @@ final class ClipboardWatcher {
     func start() {
         guard timer == nil else { return }
         lastChange = pasteboard.changeCount
+        emptied = nil
+        current = read()
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.check() }
         }
@@ -57,20 +70,68 @@ final class ClipboardWatcher {
     func stop() {
         timer?.invalidate()
         timer = nil
+        current = nil
+        emptied = nil
     }
 
     /// MacTools just wrote this change itself, from the history.
     func ignoreCurrentChange() {
         ownChange = pasteboard.changeCount
         lastChange = pasteboard.changeCount
+        emptied = nil
+        current = read()
     }
 
     private func check() {
         let change = pasteboard.changeCount
-        guard change != lastChange else { return }
-        lastChange = change
-        guard change != ownChange, let copied = read() else { return }
-        onCopy?(copied)
+        if change != lastChange {
+            lastChange = change
+            emptied = nil
+            if Self.isEmpty(pasteboard) {
+                emptied = Self.commandKeyJustPressed ? .byKey : .byApp
+                return
+            }
+        } else if let emptied {
+            self.emptied = nil
+            if Self.isEmpty(pasteboard) {
+                // Emptied without a key press: a password manager clearing up, say.
+                if emptied == .byKey { putBack() } else { current = nil }
+                return
+            }
+        } else {
+            return
+        }
+        current = read()
+        guard change != ownChange, let current else { return }
+        onCopy?(current)
+    }
+
+    private func putBack() {
+        guard let current else { return }
+        Paster.write(current, to: pasteboard)
+        ownChange = pasteboard.changeCount
+        lastChange = pasteboard.changeCount
+    }
+
+    /// Nothing at all, or only text that is empty.
+    static func isEmpty(_ pasteboard: NSPasteboard) -> Bool {
+        guard let types = pasteboard.types, !types.isEmpty else { return true }
+        return types.allSatisfy { textTypes.contains($0.rawValue) && (pasteboard.data(forType: $0) ?? Data()).isEmpty }
+    }
+
+    private static let textTypes: Set<String> = [
+        "public.utf8-plain-text", "NSStringPboardType",
+        "public.rtf", "NeXT Rich Text Format v1.0 pasteboard type",
+        "public.html", "Apple HTML pasteboard type",
+    ]
+
+    /// A key went down within the last second, with ⌘ held now or let go of
+    /// since. Needs no permission, but can't tell ⌘C from other ⌘ keys.
+    private static var commandKeyJustPressed: Bool {
+        let state = CGEventSourceStateID.combinedSessionState
+        guard CGEventSource.secondsSinceLastEventType(state, eventType: .keyDown) < 1 else { return false }
+        return CGEventSource.flagsState(state).contains(.maskCommand)
+            || CGEventSource.secondsSinceLastEventType(state, eventType: .flagsChanged) < 1
     }
 
     private func read() -> Copied? {
