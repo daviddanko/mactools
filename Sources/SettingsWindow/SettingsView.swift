@@ -195,7 +195,7 @@ struct SettingsView: View {
                     .labelsHidden()
             }
             SettingsDivider()
-            ExtraToggle(title: "Show menu bar icon", help: "Reopen MacTools to get it back.", isOn: model.settings.showMenuBarIcon) { model.setShowMenuBarIcon($0) }
+            ExtraToggle(title: "Show menu bar icon", help: "When hidden, open MacTools again to get to Settings.", isOn: model.settings.showMenuBarIcon) { model.setShowMenuBarIcon($0) }
         }
 
         SettingsSection(title: "Finder") {

@@ -96,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mice.start()
         input.apply(features(settings), prompt: false)
         if !settings.showMenuBarIcon {
-            log.notice("Menu bar icon hidden; open MacTools again to show it")
+            log.notice("Menu bar icon hidden; open MacTools again for Settings")
         }
     }
 
@@ -105,10 +105,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !settings.showMenuBarIcon {
-            statusMenu?.isIconVisible = true
-            setMenuBarIconShown(true)
-        }
         showSettings()
         return false
     }
@@ -127,12 +123,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showSettings() {
         settingsWindow?.show()
-    }
-
-    private func setMenuBarIconShown(_ shown: Bool) {
-        settings.showMenuBarIcon = shown
-        settingsSlot.save(settings)
-        log.notice("Menu bar icon \(shown ? "shown" : "hidden", privacy: .public)")
     }
 
     @discardableResult

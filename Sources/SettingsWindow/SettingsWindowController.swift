@@ -12,6 +12,7 @@ public final class SettingsWindowController {
     private var keyObserver: (any NSObjectProtocol)?
     private var activationObserver: (any NSObjectProtocol)?
     private var activeObserver: (any NSObjectProtocol)?
+    private var dockTask: Task<Void, Never>?
     public var othersOpen: @MainActor () -> Bool = { false }
     private let log = Log.logger("settings")
 
@@ -32,6 +33,7 @@ public final class SettingsWindowController {
             fitHeight(on: screen)
             center(window, on: screen)
         }
+        dockTask?.cancel()
         NSApp.unhide(nil)
         // A Dock icon while Settings is open, as Mac Mouse Fix has: ⌘Tab
         // finds it, and clicking the icon brings it back.
@@ -77,16 +79,30 @@ public final class SettingsWindowController {
         if !othersOpen() {
             NSApp.hide(nil)
         }
-        // Back to no Dock icon. Switching while MacTools is still the active
-        // app can leave the icon in the Dock until it next loses focus, so
-        // switch once the hide has gone through, unless Settings came back.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-            MainActor.assumeIsolated {
-                guard self?.isVisible != true else { return }
-                NSApp.setActivationPolicy(.accessory)
+        leaveDock()
+        log.info("Settings closed")
+    }
+
+    /// Back to no Dock icon. Switching while MacTools is still the active app
+    /// can leave the icon in the Dock, so wait until it isn't (2 s at most),
+    /// and try again if macOS refuses. Stops if Settings comes back.
+    private func leaveDock() {
+        dockTask?.cancel()
+        dockTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(150))
+            var waited = 0
+            while NSApp.isActive, waited < 20, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(100))
+                waited += 1
+            }
+            for _ in 0..<5 {
+                guard !Task.isCancelled, let self, !self.isVisible else { return }
+                let accepted = NSApp.setActivationPolicy(.accessory)
+                self.log.notice("Leaving the Dock: accepted \(accepted, privacy: .public), app active \(NSApp.isActive, privacy: .public)")
+                if accepted { return }
+                try? await Task.sleep(for: .milliseconds(300))
             }
         }
-        log.info("Settings closed")
     }
 
     private func clearActiveObserver() {
