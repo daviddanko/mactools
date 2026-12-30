@@ -49,7 +49,7 @@ Window snapping, as on Windows.
   search. The ⌘1–⌘9 shortcuts are gone.
 - **Fixed a crash** in the three-finger middle click when its trackpad
   watching restarts, as it does when the Mac wakes.
-- **The Dock icon should go away more reliably** when Settings closes.
+- **The Dock icon goes away** when Settings is closed with the red button.
 
 ## 1.2
 

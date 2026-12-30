@@ -34,6 +34,15 @@ final class SettingsPanel: NSWindow {
         onClose?()
     }
 
+    /// The red button can come here without going through performClose.
+    override func close() {
+        guard let onClose else {
+            super.close()
+            return
+        }
+        onClose()
+    }
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 
