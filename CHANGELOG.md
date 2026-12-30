@@ -49,9 +49,7 @@ Window snapping, as on Windows.
   search. The ⌘1–⌘9 shortcuts are gone.
 - **Fixed a crash** in the three-finger middle click when its trackpad
   watching restarts, as it does when the Mac wakes.
-- **A hidden menu bar icon stays hidden** when MacTools is opened again:
-  only Settings opens. The Dock icon should also go away more reliably
-  when Settings closes.
+- **The Dock icon should go away more reliably** when Settings closes.
 
 ## 1.2
 
