@@ -119,14 +119,19 @@ public struct AppSettings: VersionedSettings {
         return copy
     }
 
-    /// Whether to reverse the wheel now. `connected` is oldest first: with two
+    /// The connected mice set to reverse: each scroll follows the mouse it came from.
+    public func reversedMice(connected: [String]) -> Set<String> {
+        Set(mice.filter(\.reverses).map(\.id)).intersection(connected)
+    }
+
+    /// Whether to reverse a scroll that doesn't say which mouse made it. `connected` is oldest first: with two
     /// mice plugged in, the newer one's setting counts. A hidden device (a
     /// keyboard that says it's a mouse too) never counts.
     public func reversesScroll(connected: [String]) -> Bool {
         mouseInUse(connected: connected)?.reverses ?? false
     }
 
-    /// The mouse whose setting counts now: the newest connected one that
+    /// The mouse whose setting counts for such a scroll: the newest connected one that
     /// isn't hidden, or nil.
     public func mouseInUse(connected: [String]) -> MouseSetting? {
         let hidden = Set(mice.filter(\.hidden).map(\.id))

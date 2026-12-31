@@ -30,6 +30,9 @@ Window snapping, as on Windows.
   Buttons), in browsers, Finder and other apps, instead of whatever else
   had them (switching Spaces, say). Works too with mice whose buttons type
   ⌃← and ⌃→ (Trust Vyran). Off until you turn it on.
+- **Reverse scrolling goes by the mouse you scroll with.** Before, the last
+  one connected counted, so a keyboard's receiver on a monitor's hub could
+  turn your mouse's scrolling around.
 - **⌘C with nothing selected no longer empties the clipboard.** Some apps
   clear it then; MacTools puts your last copy back. Needs the clipboard
   history on.

@@ -12,7 +12,7 @@ import os
 ///    the mouse over one of its icons selects it;
 ///  - ⌘X then ⌘V moves files in Finder;
 ///  - a mouse's side buttons (4 and 5) go back and forward as ⌘[ and ⌘],
-///    also on a mouse that types ⌃← and ⌃→ instead (`MouseKeys`);
+///    also on a mouse that types ⌃← and ⌃→ instead (`EventSender`);
 ///  - ⌥⌘← and ⌥⌘→ snap the front window to a half (`WindowSnapper`), and
 ///    dragging a snapped window away gives it its old size back;
 ///  - a mouse wheel scrolls smoothly, and the other way round for mice set to
@@ -31,11 +31,13 @@ public final class InputTap {
         public var snapHalves = false
         public var snapAssist = true
         public var snapKeys: SnapKeys = .commandOption
-        /// The mouse in use now is set to reverse.
-        public var reverseWheel = false
+        /// The IDs of the connected mice set to reverse.
+        public var reversedMice: Set<String> = []
+        /// Whether to reverse a scroll that doesn't say which mouse made it.
+        public var reverseUnknown = false
         /// How far one notch glides, 1–10.
         public var scrollSpeed = 5
-        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, finderCut: Bool = false, sideButtons: Bool = false, snapHalves: Bool = false, snapAssist: Bool = true, snapKeys: SnapKeys = .commandOption, reverseWheel: Bool = false, scrollSpeed: Int = 5) {
+        public init(middleClick: Bool = false, spaceScroll: Bool = false, windowSwitcher: Bool = false, smoothScroll: Bool = false, finderCut: Bool = false, sideButtons: Bool = false, snapHalves: Bool = false, snapAssist: Bool = true, snapKeys: SnapKeys = .commandOption, reversedMice: Set<String> = [], reverseUnknown: Bool = false, scrollSpeed: Int = 5) {
             self.middleClick = middleClick
             self.spaceScroll = spaceScroll
             self.windowSwitcher = windowSwitcher
@@ -45,10 +47,11 @@ public final class InputTap {
             self.snapHalves = snapHalves
             self.snapAssist = snapAssist
             self.snapKeys = snapKeys
-            self.reverseWheel = reverseWheel
+            self.reversedMice = reversedMice
+            self.reverseUnknown = reverseUnknown
             self.scrollSpeed = scrollSpeed
         }
-        public var any: Bool { middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || sideButtons || snapHalves || reverseWheel }
+        public var any: Bool { middleClick || spaceScroll || windowSwitcher || smoothScroll || finderCut || sideButtons || snapHalves || !reversedMice.isEmpty }
     }
 
     public private(set) var features = Features()
@@ -58,7 +61,7 @@ public final class InputTap {
     private let smoother = SmoothScroller()
     private let finderCut = FinderCut()
     private let snapper = WindowSnapper()
-    private let mouseKeys = MouseKeys()
+    private let senders = EventSender()
     private var port: CFMachPort?
     private var source: CFRunLoopSource?
     private var gate = SpaceScrollGate()
@@ -199,7 +202,7 @@ public final class InputTap {
         case .scrollWheel where features.spaceScroll && flags == .maskControl:
             smoother.stop()
             let notch = event.getIntegerValueField(.scrollWheelEventIsContinuous) == 0
-            let delta = Self.spaceDelta(event) * (notch && features.reverseWheel ? -1 : 1)
+            let delta = Self.spaceDelta(event) * (notch && reverses(event) ? -1 : 1)
             if let step = gate.step(delta: delta, at: ProcessInfo.processInfo.systemUptime, notch: notch) {
                 Synth.keyStroke(step == .left ? KeyCode.left : KeyCode.right, flags: [.maskControl, .maskSecondaryFn], hold: 0.015)
             }
@@ -233,13 +236,20 @@ public final class InputTap {
     /// as before.
     private func handleWheel(_ event: CGEvent, flags: CGEventFlags) -> Bool {
         guard event.getIntegerValueField(.scrollWheelEventIsContinuous) == 0 else { return true }
-        if features.reverseWheel { Self.reverse(event) }
+        if reverses(event) { Self.reverse(event) }
         guard features.smoothScroll, flags.isEmpty else { return true }
         let dy = event.getIntegerValueField(.scrollWheelEventDeltaAxis1)
         let dx = event.getIntegerValueField(.scrollWheelEventDeltaAxis2)
         guard dx != 0 || dy != 0 else { return true }
         smoother.add(dx: dx, dy: dy)
         return false
+    }
+
+    /// Whether the mouse that made this scroll is set to reverse.
+    private func reverses(_ event: CGEvent) -> Bool {
+        guard !features.reversedMice.isEmpty else { return false }
+        guard let id = senders.device(event)?.id else { return features.reverseUnknown }
+        return features.reversedMice.contains(id)
     }
 
     private static func reverse(_ event: CGEvent) {
@@ -284,7 +294,7 @@ public final class InputTap {
         case KeyCode.right: key = KeyCode.rightBracket
         default: return false
         }
-        guard mouseKeys.sent(event) else { return false }
+        guard senders.device(event)?.isMouse == true else { return false }
         if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 { Synth.keyStroke(key, flags: .maskCommand) }
         return true
     }

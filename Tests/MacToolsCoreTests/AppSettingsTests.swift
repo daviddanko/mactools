@@ -98,6 +98,17 @@ import Testing
         #expect(!s.reversesScroll(connected: ["unknown"]))
     }
 
+    @Test func eachConnectedMouseKeepsItsOwnSetting() {
+        var s = AppSettings.defaults
+        s.mice = [
+            MouseSetting(id: "A", name: "A", reverse: true),
+            MouseSetting(id: "B", name: "B", reverse: false),
+            MouseSetting(id: "C", name: "C", reverse: true, hidden: true),
+        ]
+        #expect(s.reversedMice(connected: ["A", "B", "C"]) == ["A"])
+        #expect(s.reversedMice(connected: ["B", "C"]).isEmpty)
+    }
+
     @Test func aHiddenDeviceNeverDecides() throws {
         var s = AppSettings.defaults
         s.mice = [

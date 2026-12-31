@@ -201,7 +201,7 @@ extension AppDelegate: SettingsHost {
         if previous.previewSeconds != next.previewSeconds { log.notice("Preview \(next.previewSeconds, privacy: .public) s") }
         if previous.showMenuBarIcon != next.showMenuBarIcon { log.notice("Menu bar icon \(next.showMenuBarIcon ? "shown" : "hidden", privacy: .public)") }
         if features(previous) != features(next) {
-            let reverse = features(next).reverseWheel
+            let reverse = features(next).reversedMice.sorted().joined(separator: " ")
             log.notice("Extras: middle click \(next.middleClick, privacy: .public), Spaces scroll \(next.spaceScroll, privacy: .public), switcher \(next.windowSwitcher, privacy: .public), smooth scroll \(next.smoothScroll, privacy: .public), speed \(next.scrollSpeed, privacy: .public), reverse \(reverse, privacy: .public)")
             input.apply(features(next), prompt: true)
         }
@@ -324,7 +324,8 @@ extension AppDelegate: SettingsHost {
             snapHalves: s.snapHalves,
             snapAssist: s.snapAssist,
             snapKeys: s.snapKeys,
-            reverseWheel: s.reversesScroll(connected: connectedMice),
+            reversedMice: s.reversedMice(connected: connectedMice),
+            reverseUnknown: s.reversesScroll(connected: connectedMice),
             scrollSpeed: s.scrollSpeed
         )
     }

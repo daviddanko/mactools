@@ -8,6 +8,17 @@ public struct ConnectedMouse: Sendable, Equatable {
     /// Vendor and product ID in hex, `046D:B034`: the same mouse gets the same ID every time.
     public let id: String
     public let name: String
+
+    /// The ID of a HID device in the registry, or nil when it has none.
+    static func id(_ service: io_service_t) -> String? {
+        func number(_ key: String) -> Int {
+            (IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? NSNumber)?.intValue ?? 0
+        }
+        let vendor = number(kIOHIDVendorIDKey)
+        let product = number(kIOHIDProductIDKey)
+        guard vendor != 0 || product != 0 else { return nil }
+        return String(format: "%04X:%04X", vendor, product)
+    }
 }
 
 /// Keeps a list of the mice connected, oldest first, from the I/O Registry's
@@ -99,11 +110,9 @@ public final class MouseWatcher {
         }
         if (property(kIOHIDBuiltInKey) as? Bool) == true { return nil }
         let name = (property(kIOHIDProductKey) as? String)?.trimmingCharacters(in: .whitespaces) ?? ""
-        let vendor = (property(kIOHIDVendorIDKey) as? NSNumber)?.intValue ?? 0
-        let product = (property(kIOHIDProductIDKey) as? NSNumber)?.intValue ?? 0
         if name.contains("Trackpad") || name.contains("Magic Mouse") { return nil }
-        guard vendor != 0 || product != 0 else { return nil }
-        return ConnectedMouse(id: String(format: "%04X:%04X", vendor, product), name: name.isEmpty ? "Mouse" : name)
+        guard let id = ConnectedMouse.id(service) else { return nil }
+        return ConnectedMouse(id: id, name: name.isEmpty ? "Mouse" : name)
     }
 }
 

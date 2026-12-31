@@ -404,7 +404,7 @@ struct SettingsView: View {
                 Spacer(minLength: 0)
                 HiddenMiceMenu(model: model)
             }
-            SettingsSection(footer: "Each mouse is remembered; with two connected, the newer one counts. A keyboard that shows up here can be hidden from its ··· menu, and shown again from the ··· above. The trackpad keeps macOS's setting.") {
+            SettingsSection(footer: "Each mouse is remembered and keeps its own setting. A keyboard or receiver that shows up here can be hidden from its ··· menu, and shown again from the ··· above. The trackpad keeps macOS's setting.") {
                 if shown.isEmpty {
                     SettingsRow {
                         SettingsHelp(text: model.settings.mice.isEmpty ? "Connect a mouse to set it." : "All hidden. Show them again from ··· above.")
