@@ -59,7 +59,7 @@ Security → **Open Anyway**.)
 | ↩ · ⇧↩ | In the history: paste · paste the other way |
 | ⌘Tab · ⇧⌘Tab | Next · previous window (extra) |
 | ⌥⌘← · ⌥⌘→ | Snap to the left · right half (extra) |
-| ⌘C · ⌘S · ⌘W | In the editor: copy · save to Downloads · discard |
+| Esc · ⌘S · ⌘W | In the editor: copy (also ⌘C) · save to Downloads · discard |
 | ⌥ (hold) | Capturing: copy text · Editor: select text |
 | ⌘Z | Undo |
 

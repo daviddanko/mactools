@@ -6,8 +6,8 @@ public enum SaveName {
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = timeZone
-        formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        return "MacTools " + formatter.string(from: date)
+        formatter.dateFormat = "yyyyMMdd_HHmmss"
+        return formatter.string(from: date)
     }
 
     /// `name.ext` in `folder`, or `name 2.ext`, `name 3.ext`… when taken.

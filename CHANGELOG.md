@@ -44,6 +44,9 @@ Window snapping, as on Windows.
   copy is sharp, and the pointer becomes an I-beam. Drag it through the
   middle of the lines, as when selecting text: the area reaches half a line
   above and below, so the first and last lines come in whole.
+- **Esc in the screenshot editor copies the image**, with your edits, and
+  closes it. ⌘W or the × still closes it and drops the edits.
+- **Saved screenshots have shorter names:** `20270101_134819.png`.
 - **A fresher clipboard history:** a rounded search field beside the close
   button, Pinned and Recent sections, tinted icons, and the app and how
   long ago (5m, 3h, 2d) in each item's top right corner.

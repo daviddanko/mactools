@@ -165,7 +165,9 @@ public final class EditorController {
                 model.leaveSelectText()
                 return true
             }
-            return handle(.close)
+            // The whole image, even with text selected; ⌘W is the way to
+            // drop the marks.
+            run(.copy)
         case .ignore:
             break
         }

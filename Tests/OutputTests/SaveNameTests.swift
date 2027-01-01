@@ -5,7 +5,7 @@ import Testing
 @Suite struct SaveNameTests {
     @Test func makeUsesLocalTime() throws {
         let zone = try #require(TimeZone(identifier: "Europe/Bratislava"))
-        #expect(SaveName.make(date: Date(timeIntervalSince1970: 1_797_494_701), timeZone: zone) == "MacTools 2026-12-17 at 09.05.01")
+        #expect(SaveName.make(date: Date(timeIntervalSince1970: 1_797_494_701), timeZone: zone) == "20261217_090501")
     }
 
     @Test func uniqueKeepsAFreeName() {
